@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабораторна 19: файли та потоки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* тема: синій C++ */
+  --sea:#00599C;        /* головний колір бренду: посилання, активний пункт змісту, номери кроків */
+  --sea-soft:#e6f1fa;   /* дуже світлий відтінок --sea: тло чипів і виноски .key */
+  --sea-ink:#004a82;    /* темний відтінок --sea для тексту на --sea-soft (контраст від 4.5:1) */
+  --sea-line:#c0dbf0;   /* рамка до --sea-soft */
+  --violet:#5b6cc9;     /* другий акцент бренду: виноски .info */
+  --violet-soft:#eceefb;
+  --violet-ink:#3a489c;
+  --violet-line:#d0d6f4;
+  --ink:#0b2238;        /* основний текст, шапки таблиць, плашка номера розділу */
+  --ink-2:#28435e;      /* лід, підзаголовки h4 */
+  --paper:#f1f5f9;      /* тло сторінки з легким відтінком бренду */
+  --card:#ffffff;
+  --line:#d5e0ea;
+  --line-2:#e5ecf3;
+  --muted:#566b80;
+  --toc-1:#0b2238;      /* градієнт панелі змісту: згори */
+  --toc-2:#0d3a61;      /* і знизу */
+  --toc-text:#bfd0e0;
+  --toc-dim:#7d95ac;
+  --toc-on-active:#d8ebfb;
+  --code-bg:#0b1c2e;
+  --code-fg:#e6edf3;
+  --code-line:#1d3750;
+  --code-bar:#122a42;
+  --inline-bg:#e4edf5;  /* тло коду в рядку */
+  --inline-fg:#0d3f6b;
+  --inline-line:#cbdae8;
+  --row-alt:#f7fafc;    /* парні рядки таблиць */
+  /* ===== СТАЛЕ: однакове в усіх методичках, не змінювати ===== */
+  --teal:#0fa3a3; --cargo:#E8853B; --cargo-soft:#fdeede;
+  --green:#1f9d6b; --green-soft:#e3f5ec; --red:#cf3b4b;
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --maxw:880px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--font-body); font-size:16.5px; line-height:1.72; -webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ---------- Layout ---------- */
+.shell{display:flex; gap:0; max-width:1320px; margin:0 auto; align-items:flex-start}
+.toc{position:sticky; top:0; width:288px; flex:0 0 288px; height:100vh; overflow-y:auto; padding:30px 22px 60px; border-right:1px solid var(--line); background:linear-gradient(180deg,var(--toc-1),var(--toc-2))}
+.toc-brand{display:flex; align-items:center; gap:11px; margin-bottom:26px}
+.toc-brand svg{flex:0 0 auto}
+.toc-brand b{font-family:var(--font-display); color:#fff; font-size:17px; letter-spacing:.2px; line-height:1.2}
+.toc-brand span{display:block; font-size:11.5px; color:var(--toc-dim); font-weight:500; letter-spacing:.5px; text-transform:uppercase; margin-top:2px}
+.toc a{display:block; color:var(--toc-text); text-decoration:none; font-size:13.4px; padding:6px 11px; border-radius:7px; line-height:1.35; transition:background .15s,color .15s}
+.toc a .n{color:var(--toc-dim); font-family:var(--font-mono); font-size:11.5px; margin-right:8px}
+.toc a:hover{background:rgba(255,255,255,.06); color:#fff}
+.toc a.active{background:var(--sea); color:#fff}
+.toc a.active .n{color:var(--toc-on-active)}
+.toc .grp{font-family:var(--font-display); font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--toc-dim); margin:22px 0 7px 11px}
+main{flex:1 1 auto; min-width:0; padding:0 clamp(20px,5vw,72px)}
+.wrap{max-width:var(--maxw); margin:0 auto}
+
+/* ---------- Hero ---------- */
+.hero{position:relative; padding:72px 0 46px; border-bottom:1px solid var(--line)}
+.hero .kicker{font-family:var(--font-mono); font-size:12.5px; letter-spacing:2px; text-transform:uppercase; color:var(--sea); margin-bottom:18px}
+.hero h1{font-family:var(--font-display); font-weight:700; font-size:clamp(34px,5.4vw,54px); line-height:1.05; letter-spacing:-1px; margin:0 0 20px}
+.hero h1 em{font-style:normal; color:var(--sea)}
+.hero .lead{font-size:18.5px; color:var(--ink-2); max-width:660px; margin:0 0 26px}
+.hero-art{margin:26px 0 6px}
+.hero-meta{display:flex; flex-wrap:wrap; gap:10px; margin-top:28px}
+.chip{font-size:13px; font-weight:600; padding:7px 14px; border-radius:999px; background:var(--sea-soft); color:var(--sea-ink); border:1px solid var(--sea-line)}
+.chip.alt{background:var(--cargo-soft); color:#b5641d; border-color:#f3d4b4}
+.chip.alt2{background:var(--green-soft); color:#147a51; border-color:#bfe6d3}
+.chip.alt3{background:var(--violet-soft); color:var(--violet-ink); border-color:var(--violet-line)}
+
+/* ---------- Sections ---------- */
+section{padding:54px 0; border-bottom:1px solid var(--line); scroll-margin-top:18px}
+.bay{display:flex; align-items:center; gap:13px; margin-bottom:8px}
+.bay-num{font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:1px; color:#fff; background:var(--ink); padding:4px 10px; border-radius:6px}
+.bay-label{font-family:var(--font-mono); font-size:11.5px; letter-spacing:2px; text-transform:uppercase; color:var(--muted)}
+h2{font-family:var(--font-display); font-weight:700; font-size:clamp(26px,3.8vw,36px); line-height:1.12; letter-spacing:-.5px; margin:0 0 18px}
+h3{font-family:var(--font-display); font-weight:600; font-size:21px; margin:36px 0 12px; color:var(--ink)}
+h4{font-family:var(--font-display); font-weight:600; font-size:16.5px; margin:24px 0 8px; color:var(--ink-2)}
+p{margin:0 0 16px}
+a{color:var(--sea)}
+strong{font-weight:600; color:var(--ink)}
+ul,ol{margin:0 0 16px; padding-left:22px}
+li{margin:0 0 9px}
+.lead-p{font-size:18px; color:var(--ink-2)}
+.ui{font-weight:600; color:var(--ink)}
+
+/* ---------- Code ---------- */
+.code{position:relative; background:var(--code-bg); color:var(--code-fg); border-radius:12px; margin:0 0 20px; overflow:hidden; border:1px solid var(--code-line)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:9px 14px; background:var(--code-bar); border-bottom:1px solid var(--code-line)}
+.code-bar .t{font-family:var(--font-mono); font-size:11.5px; color:var(--toc-text); letter-spacing:.3px}
+.code-bar .dots{display:flex; gap:6px}
+.code-bar .dots i{width:11px; height:11px; border-radius:50%; display:block}
+.code-bar .dots i:nth-child(1){background:#ff5f57}
+.code-bar .dots i:nth-child(2){background:#febc2e}
+.code-bar .dots i:nth-child(3){background:#28c840}
+.copy{font-family:var(--font-body); font-size:12px; font-weight:600; color:var(--toc-text); background:rgba(255,255,255,.07); border:1px solid var(--code-line); border-radius:6px; padding:4px 11px; cursor:pointer; transition:background .15s,color .15s}
+.copy:hover{background:var(--sea); color:#fff; border-color:var(--sea)}
+.copy.done{background:var(--green); color:#fff; border-color:var(--green)}
+pre{margin:0; padding:16px 16px; overflow-x:auto; font-family:var(--font-mono); font-size:13.5px; line-height:1.65; white-space:pre}
+pre code{font-family:inherit}
+.c-cmt{color:#8a8db8}
+.c-flag{color:#8fd3ff}
+.c-str{color:#9ee493}
+.c-kw{color:#ff9b6b}
+.c-out{color:#9fa3c9}
+.c-ex{color:#ffcf6b}
+code.inline{font-family:var(--font-mono); font-size:.9em; background:var(--inline-bg); color:var(--inline-fg); padding:2px 6px; border-radius:5px; border:1px solid var(--inline-line)}
+
+/* ---------- Callouts ---------- */
+.note{border-radius:11px; padding:15px 18px 15px 17px; margin:0 0 20px; border:1px solid; border-left-width:4px; font-size:15px}
+.note .h{font-weight:700; font-family:var(--font-display); display:block; margin-bottom:3px; font-size:14.5px}
+.note.info{background:var(--violet-soft); border-color:var(--violet-line); border-left-color:var(--violet)}
+.note.info .h{color:var(--violet-ink)}
+.note.warn{background:var(--cargo-soft); border-color:#f3d4b4; border-left-color:var(--cargo)}
+.note.warn .h{color:#b5641d}
+.note.tip{background:var(--green-soft); border-color:#bfe6d3; border-left-color:var(--green)}
+.note.tip .h{color:#147a51}
+.note.key{background:var(--sea-soft); border-color:var(--sea-line); border-left-color:var(--sea)}
+.note.key .h{color:var(--sea-ink)}
+.note p:last-child{margin-bottom:0}
+.note ul{margin-bottom:0}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex; gap:8px; margin:0 0 18px; flex-wrap:wrap}
+.tab-btn{font-family:var(--font-display); font-weight:600; font-size:14.5px; cursor:pointer; padding:10px 18px; border-radius:10px; border:1.5px solid var(--line); background:var(--card); color:var(--muted); display:flex; align-items:center; gap:9px; transition:.15s}
+.tab-btn:hover{border-color:var(--sea); color:var(--sea)}
+.tab-btn.active{background:var(--ink); color:#fff; border-color:var(--ink)}
+.tab-panel{display:none; animation:fade .25s ease}
+.tab-panel.active{display:block}
+.tab-panel .print-h{display:none}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- Steps ---------- */
+.steps{counter-reset:step; list-style:none; padding:0; margin:24px 0}
+.steps>li{position:relative; padding:0 0 26px 56px; margin:0}
+.steps>li:before{counter-increment:step; content:counter(step); position:absolute; left:0; top:-2px; width:38px; height:38px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:17px; display:flex; align-items:center; justify-content:center}
+.steps>li:after{content:""; position:absolute; left:18px; top:38px; bottom:6px; width:2px; background:var(--line)}
+.steps>li:last-child:after{display:none}
+.steps>li .st-h{font-family:var(--font-display); font-weight:600; font-size:17px; margin:6px 0 6px}
+.steps>li p:last-child{margin-bottom:0}
+
+/* ---------- Cards ---------- */
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 0 20px}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin:0 0 20px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:18px 20px}
+.card h4{margin-top:0}
+.card p:last-child{margin-bottom:0}
+.card.pain{border-left:4px solid var(--red)}
+.card.gain{border-left:4px solid var(--green)}
+.card .ic{font-size:22px; margin-bottom:6px; display:block}
+
+/* ---------- Figures & screenshots ---------- */
+figure{margin:24px 0; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 18px 12px; text-align:center}
+figure svg{max-width:100%; height:auto}
+figcaption{font-size:13.5px; color:var(--muted); margin-top:12px; font-style:italic; text-align:left}
+figure.shot{padding:10px 10px 10px}
+figure.shot img{display:block; width:100%; height:auto; border-radius:9px; border:1px solid var(--line)}
+figure.shot figcaption{padding:0 6px}
+.shot-wrap{position:relative; display:block}
+.mark{position:absolute; width:26px; height:26px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.35); border:2px solid #fff; transform:translate(-50%,-50%)}
+.marks{counter-reset:m; list-style:none; padding:0; margin:0 0 16px; display:grid; grid-template-columns:1fr 1fr; gap:6px 18px}
+.marks li{position:relative; padding-left:34px; margin:0 0 4px; font-size:15px}
+.marks li:before{counter-increment:m; content:counter(m); position:absolute; left:0; top:2px; width:24px; height:24px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center}
+
+/* ---------- Table ---------- */
+.tbl{width:100%; border-collapse:collapse; margin:0 0 20px; font-size:14.5px; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.tbl th{background:var(--ink); color:#fff; font-family:var(--font-display); font-weight:600; text-align:left; padding:11px 14px; font-size:13.5px}
+.tbl td{padding:10px 14px; border-top:1px solid var(--line-2); vertical-align:top}
+.tbl td code{font-family:var(--font-mono); font-size:12.8px; background:var(--inline-bg); padding:2px 6px; border-radius:5px; color:var(--inline-fg); white-space:nowrap}
+.tbl td code.wrap{white-space:normal}
+.tbl tr:nth-child(even) td{background:var(--row-alt)}
+
+/* ---------- Details ---------- */
+details{background:var(--card); border:1px solid var(--line); border-radius:11px; margin:0 0 12px; overflow:hidden}
+summary{cursor:pointer; padding:14px 18px; font-family:var(--font-display); font-weight:600; font-size:15.5px; list-style:none; display:flex; align-items:center; gap:10px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸"; color:var(--sea); transition:transform .2s; display:inline-block}
+details[open] summary:before{transform:rotate(90deg)}
+details .body{padding:0 18px 16px; border-top:1px solid var(--line-2)}
+details .body p:first-child{margin-top:14px}
+details .body .code{margin-top:12px}
+
+/* ---------- Misc ---------- */
+.divider-deco{display:flex; align-items:center; gap:14px; margin:40px 0; color:var(--muted)}
+.divider-deco:before,.divider-deco:after{content:""; flex:1; height:1px; background:var(--line)}
+.kbd{font-family:var(--font-mono); font-size:12px; background:#fff; border:1px solid var(--inline-line); border-bottom-width:2px; border-radius:5px; padding:1px 7px; color:var(--ink); white-space:nowrap}
+.anatomy{font-family:var(--font-mono); font-size:13.5px; background:var(--code-bg); color:var(--code-fg); border-radius:10px; padding:18px; margin:0 0 8px; overflow-x:auto; white-space:pre; line-height:1.6}
+.anatomy .lbl{color:var(--cargo)}
+.anatomy .hl{color:#8fd3ff}
+.src{font-size:13.5px; color:var(--muted); margin:-6px 0 18px}
+.src a{color:var(--muted)}
+footer{padding:46px 0 70px; color:var(--muted); font-size:14px}
+footer b{color:var(--ink); font-family:var(--font-display)}
+
+/* mobile nav */
+.navtoggle{display:none}
+@media (max-width:980px){
+  .toc{position:fixed; left:0; top:0; z-index:50; transform:translateX(-105%); transition:transform .25s; box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .toc.open{transform:none}
+  .navtoggle{display:flex; position:fixed; top:14px; left:14px; z-index:60; align-items:center; gap:8px; background:var(--ink); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-family:var(--font-display); font-weight:600; font-size:14px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  main{padding-top:8px}
+  .hero{padding-top:60px}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .grid2,.grid3,.marks{grid-template-columns:1fr}
+  pre{font-size:12.5px}
+  .hero h1{font-size:32px}
+}
+
+/* ---------- Print (PDF) ---------- */
+@media print{
+  @page{size:A4}
+  html,body{background:#fff; font-size:12.4px; line-height:1.55}
+  .toc,.navtoggle,.copy{display:none !important}
+  .shell{display:block; max-width:none}
+  main{padding:0}
+  .wrap{max-width:none}
+  .hero{padding:10px 0 22px}
+  .hero h1{font-size:34px}
+  .hero .lead{font-size:14px}
+  section{padding:18px 0; break-inside:auto}
+  .bay{break-after:avoid; break-inside:avoid}
+  footer{break-inside:avoid; padding:12px 0 0; font-size:11px}
+  footer p{margin:0 0 6px}
+  h2{font-size:24px; break-after:avoid; break-before:avoid}
+  h3{font-size:16.5px; margin-top:20px; break-after:avoid}
+  h4{font-size:13.5px; margin-top:14px; break-after:avoid}
+  .code,.card,figure,.note,.anatomy,details,.tbl tr{break-inside:avoid}
+  .steps>li .st-h{break-after:avoid}
+  .mark{box-shadow:none}
+  details{margin:0 0 8px}
+  details .body{padding:0 14px 10px}
+  details .body p{margin:6px 0}
+  summary{padding:9px 14px}
+  .tbl{break-inside:auto}
+  pre{font-size:10.8px; white-space:pre-wrap; word-break:break-word}
+  .anatomy{font-size:10.4px; white-space:pre-wrap; word-break:break-word; overflow:visible}
+  .tab-panel{display:block !important; animation:none}
+  .tab-panel .print-h{display:block; font-family:var(--font-display); font-weight:700; font-size:15px; margin:10px 0 8px; color:var(--ink)}
+  .tabs{display:none}
+  .tab-panel + .tab-panel{margin-top:14px; padding-top:10px; border-top:1px dashed var(--line)}
+  details{break-inside:avoid}
+  summary:before{content:"▾"}
+  figure.shot img{max-height:92mm; width:auto; max-width:100%; margin:0 auto}
+  figure{margin:14px 0; padding:14px 12px 8px}
+  figure.shot{padding:8px}
+  .grid2{gap:10px}
+  .card{padding:12px 14px}
+  .note{padding:10px 14px 10px 13px; font-size:12px}
+  a{text-decoration:none; color:var(--ink)}
+  .src a{color:var(--muted)}
+}
+</style>
+</head>
+<body>
+<button class="navtoggle" id="navtoggle" aria-label="Меню">☰ Зміст</button>
+<div class="shell">
+<nav class="toc" id="toc">
+<div class="toc-brand"><svg width="38" height="38" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="var(--sea)"/><path d="M19 12.5a8 8 0 1 0 0 13" stroke="#fff" stroke-width="3.6"/><path d="M21 19h6M24 16v6M29 19h6M32 16v6" stroke="#fff" stroke-width="2"/></svg><div><b>Лабораторна 19</b><span>Методичка · C++</span></div></div>
+<a href="#start"><span class="n">00</span>Як читати</a>
+<div class="grp">Теорія</div>
+<a href="#streams"><span class="n">01</span>Файлові потоки</a>
+<div class="grp">Практика</div>
+<a href="#run"><span class="n">02</span>Як запустити</a>
+<div class="grp">Задачі</div>
+<a href="#task-1"><span class="n">03</span>Видалити рядок</a>
+<a href="#task-2"><span class="n">04</span>Довжини рядків</a>
+<a href="#task-3"><span class="n">05</span>Матриця з файлу</a>
+<div class="grp">Довідник</div>
+<a href="#cheat"><span class="n">06</span>Шпаргалка</a>
+<a href="#trouble"><span class="n">07</span>Типові помилки</a>
+</nav>
+<main><div class="wrap">
+<header class="hero" id="top"><div class="kicker">Лабораторна робота 19 · варіант 1</div><h1>Файли <em>та потоки</em></h1><p class="lead">Розбір трьох задач: змінити текстовий файл, порахувати символи в рядках і прочитати матрицю. До кожної є міркування, код і справжній вивід.</p>
+<div class="hero-art"><svg width="100%" viewBox="0 0 820 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Дані йдуть з файлу test.in у програму і далі у файл test.out"><rect width="820" height="230" rx="16" fill="var(--ink)"/><path d="M60 42 h90 l30 30 v90 h-120 z" fill="#fff" stroke="var(--sea)" stroke-width="2"/><path d="M150 42 v30 h30" fill="none" stroke="var(--sea)" stroke-width="2"/><line x1="78" y1="90" x2="158" y2="90" stroke="var(--sea-line)" stroke-width="5"/><line x1="78" y1="108" x2="138" y2="108" stroke="var(--sea-line)" stroke-width="5"/><line x1="78" y1="126" x2="152" y2="126" stroke="var(--sea-line)" stroke-width="5"/><text x="120" y="188" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="#bfd0e0" text-anchor="middle" font-weight="500">test.in</text><rect x="320" y="62" width="180" height="80" rx="12" fill="var(--sea)" stroke="#fff" stroke-width="2"/><text x="410" y="109" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="#fff" text-anchor="middle" font-weight="700">програма</text><path d="M640 42 h90 l30 30 v90 h-120 z" fill="#fff" stroke="var(--sea)" stroke-width="2"/><path d="M730 42 v30 h30" fill="none" stroke="var(--sea)" stroke-width="2"/><line x1="658" y1="90" x2="738" y2="90" stroke="var(--sea-line)" stroke-width="5"/><line x1="658" y1="108" x2="718" y2="108" stroke="var(--sea-line)" stroke-width="5"/><line x1="658" y1="126" x2="732" y2="126" stroke="var(--sea-line)" stroke-width="5"/><text x="700" y="188" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="#bfd0e0" text-anchor="middle" font-weight="500">test.out</text><line x1="186" y1="102" x2="308.0" y2="102.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="314,102 304.1,97.2 304.1,106.8" fill="var(--cargo)"/><line x1="506" y1="102" x2="628.0" y2="102.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="634,102 624.1,97.2 624.1,106.8" fill="var(--cargo)"/><text x="250" y="86" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="#bfd0e0" text-anchor="middle" font-weight="500">ifstream</text><text x="570" y="86" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="#bfd0e0" text-anchor="middle" font-weight="500">ofstream</text></svg></div>
+<div class="hero-meta"><span class="chip">C++23, clang</span><span class="chip alt">macOS</span><span class="chip alt2">3 задачі</span></div></header>
+<section id="start">
+<div class="bay"><span class="bay-num">00</span><span class="bay-label">Старт</span></div>
+<h2>Як читати цей документ</h2>
+<p class="lead-p">Тут розібрані 3 задачі першого варіанта: видалити рядок з файлу, порахувати довжини рядків і прочитати матрицю.</p>
+<div class="grid2"><div class="card"><span class="ic">📖</span><h4>Порядок</h4><p>Спочатку коротко про потоки і про те, звідки запускати програму. Потім три задачі.</p></div><div class="card"><span class="ic">🗂️</span><h4>Файли з даними</h4><p>Поруч із кодом лежать готові тексти для перевірки. Їх можна змінювати і дивитися, що вийде.</p></div></div><table class="tbl"><tr><th>Задача</th><th>Код</th><th>Що читає</th><th>Що записує</th></tr><tr><td>1</td><td><code class="wrap">vp-1.cpp</code></td><td><code class="wrap">text1.txt</code></td><td><code class="wrap">text1.txt</code></td></tr><tr><td>2</td><td><code class="wrap">vp-2.cpp</code></td><td><code class="wrap">text2.txt</code></td><td>нічого, вивід на екран</td></tr><tr><td>3</td><td><code class="wrap">vp-3.cpp</code></td><td><code class="wrap">test.in</code></td><td><code class="wrap">test.out</code></td></tr></table>
+</section>
+
+<section id="streams">
+<div class="bay"><span class="bay-num">01</span><span class="bay-label">Теорія · потоки</span></div>
+<h2>Файлові потоки</h2>
+<p class="lead-p">Для роботи з файлами потрібна бібліотека fstream. У ній є ifstream для читання і ofstream для запису.</p>
+<figure><svg viewBox="0 0 760 150" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Дані йдуть з файлу в програму через ifstream і назад через ofstream"><rect x="20" y="45" width="150" height="60" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="95" y="80" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">файл</text><line x1="174" y1="75" x2="288.0" y2="75.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="294,75 284.1,70.2 284.1,79.8" fill="var(--cargo)"/><text x="234" y="62" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">fin &gt;&gt;</text><rect x="300" y="45" width="160" height="60" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="380" y="80" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">змінні</text><line x1="464" y1="75" x2="578.0" y2="75.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="584,75 574.1,70.2 574.1,79.8" fill="var(--cargo)"/><text x="524" y="62" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">fout &lt;&lt;</text><rect x="590" y="45" width="150" height="60" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="665" y="80" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">файл</text></svg><figcaption>Читання з файлу схоже на cin, запис схожий на cout. Міняється лише назва потоку.</figcaption></figure>
+<table class="tbl"><tr><th>Запис</th><th>Що робить</th></tr><tr><td><code class="wrap">ifstream fin("test.in");</code></td><td>відкрити файл для читання</td></tr><tr><td><code class="wrap">if (!fin)</code></td><td>перевірити, чи файл відкрився</td></tr><tr><td><code class="wrap">getline(fin, s)</code></td><td>прочитати цілий рядок з пробілами</td></tr><tr><td><code class="wrap">fin &gt;&gt; x</code></td><td>прочитати одне число, пробіли і переноси пропускаються</td></tr><tr><td><code class="wrap">ofstream fout("test.out");</code></td><td>відкрити файл для запису, старий вміст стирається</td></tr><tr><td><code class="wrap">fin.close();</code></td><td>закрити файл</td></tr></table>
+<h4>Як читати до кінця файлу</h4><p>Читання можна поставити прямо в умову <code class="inline">while</code>. Поки є що читати, умова істинна. Коли файл закінчився, цикл зупиняється сам.</p><div class="code"><div class="code-bar"><span class="t">схема циклу</span><button class="copy">Копіювати</button></div><pre><code>while (getline(fin, s)) {
+  // тут працюємо з рядком s
+}</code></pre></div>
+<p class="src">Джерело: <a href="https://en.cppreference.com/w/cpp/io/basic_ifstream" target="_blank" rel="noopener">cppreference: ifstream</a>, <a href="https://en.cppreference.com/w/cpp/io/basic_ofstream" target="_blank" rel="noopener">cppreference: ofstream</a>, <a href="https://en.cppreference.com/w/cpp/string/basic_string/getline" target="_blank" rel="noopener">cppreference: getline</a></p>
+</section>
+
+<section id="run">
+<div class="bay"><span class="bay-num">02</span><span class="bay-label">Практика · запуск</span></div>
+<h2>Як зібрати й запустити</h2>
+<p class="lead-p">У цій лабораторній важливо, з якої теки запущено програму: файл вона шукає саме там.</p>
+<ol class="steps"><li><div class="st-h">Зібрати з кореня теки «Алгоритми»</div><div class="code"><div class="code-bar"><span class="t">термінал</span><button class="copy">Копіювати</button></div><pre><code>./run -b Lab/Lab-19/vp-1.cpp</code></pre></div>
+<p>Прапорець <code class="inline">-b</code> означає «лише зібрати».</p></li><li><div class="st-h">Перейти в теку лабораторної</div><div class="code"><div class="code-bar"><span class="t">термінал</span><button class="copy">Копіювати</button></div><pre><code>cd Lab/Lab-19</code></pre></div>
+</li><li><div class="st-h">Запустити звідти</div><div class="code"><div class="code-bar"><span class="t">термінал</span><button class="copy">Копіювати</button></div><pre><code>../../build/lab-19/vp-1</code></pre></div>
+<p>Тепер програма бачить text1.txt, бо він лежить у поточній теці.</p></li></ol>
+<div class="note warn"><span class="h">Якщо запустити просто ./run</span><p>Скрипт запускає програму з кореня, а файлів з даними там немає. Програма напише таке:</p></div>
+<div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Не вдалося відкрити файл text1.txt</span></code></pre></div>
+</section>
+
+<section id="task-1">
+<div class="bay"><span class="bay-num">03</span><span class="bay-label">Задача 1 · текст</span></div>
+<h2>Задача 1. Видалити перший рядок з «!» у кінці</h2>
+<p class="lead-p">З текстового файлу треба прибрати рядок, що закінчується знаком оклику. Якщо їх кілька, то лише перший.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Згадати, що рядок з файлу не вирізається</div><p>Файл доводиться прочитати, прибрати зайве в пам'яті і записати назад.</p></li><li><div class="st-h">Читати по одному рядку</div><p>Усе, що залишаємо, додаємо в змінну <code class="inline">text</code>. <code class="inline">getline</code> відкидає перенос рядка, тому дописуємо <code class="inline">'\n'</code> самі.</p></li><li><div class="st-h">Перевірити останній символ</div><p>Він стоїть на місці <code class="inline">s.length() - 1</code>. Перед цим перевіряємо, що рядок не порожній.</p></li><li><div class="st-h">Видалити лише перший</div><p>Змінна <code class="inline">vydaleno</code> спочатку false. Коли рядок знайдено, стає true, і наступні рядки з «!» уже проходять у text.</p></li><li><div class="st-h">Записати</div><p>Відкриваємо той самий файл через <code class="inline">ofstream</code> і виводимо в нього text.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">читання і відбір</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">string</span> s, text;
+<span class="c-kw">bool</span> vydaleno = <span class="c-kw">false</span>;
+<span class="c-kw">while</span> (getline(fin, s)) {
+  <span class="c-cmt">// перевірка довжини, бо в порожньому рядку немає останнього символу</span>
+  <span class="c-kw">if</span> (!vydaleno &amp;&amp; s.length() &gt; 0 &amp;&amp; s[s.length() - 1] == <span class="c-str">'!'</span>) {
+    vydaleno = <span class="c-kw">true</span>;
+    cout &lt;&lt; <span class="c-str">"Видалено рядок: "</span> &lt;&lt; s &lt;&lt; <span class="c-str">'\n'</span>;
+  } <span class="c-kw">else</span> {
+    text += s + <span class="c-str">'\n'</span>;
+  }
+}
+fin.close();</code></pre></div>
+<div class="code"><div class="code-bar"><span class="t">запис назад</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">ofstream</span> fout(<span class="c-str">"text1.txt"</span>);
+fout &lt;&lt; text;
+fout.close();</code></pre></div>
+<details><summary>Повний код: vp-1.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-19/vp-1.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 1. Дано текстовий файл. Видаліть із нього рядок, в кінці якого
+знаходиться символ "!". Якщо таких рядків декілька - видаліть перший з них.*/</span>
+
+<span class="c-flag">#include &lt;fstream&gt;</span>
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;string&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">ifstream</span> fin(<span class="c-str">"text1.txt"</span>);
+  <span class="c-kw">if</span> (!fin) {
+    cout &lt;&lt; <span class="c-str">"Не вдалося відкрити файл text1.txt\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">string</span> s, text;
+  <span class="c-kw">bool</span> vydaleno = <span class="c-kw">false</span>;
+  <span class="c-kw">while</span> (getline(fin, s)) {
+    <span class="c-cmt">// перевірка довжини, бо в порожньому рядку немає останнього символу</span>
+    <span class="c-kw">if</span> (!vydaleno &amp;&amp; s.length() &gt; 0 &amp;&amp; s[s.length() - 1] == <span class="c-str">'!'</span>) {
+      vydaleno = <span class="c-kw">true</span>;
+      cout &lt;&lt; <span class="c-str">"Видалено рядок: "</span> &lt;&lt; s &lt;&lt; <span class="c-str">'\n'</span>;
+    } <span class="c-kw">else</span> {
+      text += s + <span class="c-str">'\n'</span>;
+    }
+  }
+  fin.close();
+
+  <span class="c-kw">if</span> (!vydaleno) {
+    cout &lt;&lt; <span class="c-str">"Немає рядків, які закінчуються на !\n"</span>;
+    <span class="c-kw">return</span> 0;
+  }
+
+  <span class="c-cmt">// відкриваємо той самий файл на запис, старий вміст при цьому стирається</span>
+  <span class="c-kw">ofstream</span> fout(<span class="c-str">"text1.txt"</span>);
+  fout &lt;&lt; text;
+  fout.close();
+
+  cout &lt;&lt; <span class="c-str">"Файл після видалення:\n"</span> &lt;&lt; text;
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Файл до запуску</h4><div class="code"><div class="code-bar"><span class="t">text1.txt</span><button class="copy">Копіювати</button></div><pre><code>Hello, my name is Andriy
+I study algorithms
+Wow! This line stays
+
+C++ is fun!
+Files are easy!
+The end</code></pre></div>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Видалено рядок: C++ is fun!
+Файл після видалення:
+Hello, my name is Andriy
+I study algorithms
+Wow! This line stays
+
+Files are easy!
+The end</span></code></pre></div>
+<div class="note tip"><span class="h">Що перевіряє цей текст</span><p>У рядку «Wow! This line stays» знак оклику посередині, тому він лишився. Порожній рядок теж на місці. З двох рядків, що закінчуються на «!», зник лише перший.</p></div>
+<div class="note warn"><span class="h">Файл справді змінюється</span><p>Після другого запуску зникне «Files are easy!», а після третього програма скаже, що таких рядків немає. Щоб почати спочатку, встав текст назад.</p></div>
+</section>
+
+<section id="task-2">
+<div class="bay"><span class="bay-num">04</span><span class="bay-label">Задача 2 · масив</span></div>
+<h2>Задача 2. Масив з довжинами рядків</h2>
+<p class="lead-p">Треба створити масив цілих чисел, де кожне число дорівнює кількості символів у відповідному рядку файлу.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Підготувати масив</div><p>Скільки рядків у файлі, наперед невідомо. Беремо масив на 100 елементів, а справжню кількість рахуємо в <code class="inline">n</code>.</p></li><li><div class="st-h">Читати і записувати довжину</div><p><code class="inline">s.length()</code> дає кількість символів. Записуємо її в <code class="inline">a[n]</code> і збільшуємо n.</p></li><li><div class="st-h">Не вийти за межі масиву</div><p>В умові циклу спочатку стоїть <code class="inline">n &lt; ARR_MAX_SIZE</code>. Коли місце закінчиться, читання зупиниться. Якщо у файлі понад 100 рядків, зайві не потраплять у масив.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">заповнення масиву</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> a[ARR_MAX_SIZE];
+<span class="c-kw">int</span> n = 0;
+<span class="c-kw">string</span> s;
+<span class="c-kw">while</span> (n &lt; ARR_MAX_SIZE &amp;&amp; getline(fin, s)) {
+  a[n] = s.length();
+  cout &lt;&lt; s &lt;&lt; <span class="c-str">" &lt;- "</span> &lt;&lt; a[n] &lt;&lt; <span class="c-str">'\n'</span>;
+  n++;
+}
+fin.close();</code></pre></div>
+<details><summary>Повний код: vp-2.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-19/vp-2.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 2. Дано текстовий файл. Створіть на його основі цілочисловий масив
+a[i], який складається з чисел, що визначають кількість символів у кожному з
+рядків.*/</span>
+
+<span class="c-flag">#include &lt;fstream&gt;</span>
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;string&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> ARR_MAX_SIZE = 100;
+
+<span class="c-kw">void</span> drukuvaty_masyv(<span class="c-kw">const</span> <span class="c-kw">int</span> arr[], <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    cout &lt;&lt; arr[i] &lt;&lt; <span class="c-str">" "</span>;
+  }
+  cout &lt;&lt; endl;
+}
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">ifstream</span> fin(<span class="c-str">"text2.txt"</span>);
+  <span class="c-kw">if</span> (!fin) {
+    cout &lt;&lt; <span class="c-str">"Не вдалося відкрити файл text2.txt\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">int</span> a[ARR_MAX_SIZE];
+  <span class="c-kw">int</span> n = 0;
+  <span class="c-kw">string</span> s;
+  <span class="c-kw">while</span> (n &lt; ARR_MAX_SIZE &amp;&amp; getline(fin, s)) {
+    a[n] = s.length();
+    cout &lt;&lt; s &lt;&lt; <span class="c-str">" &lt;- "</span> &lt;&lt; a[n] &lt;&lt; <span class="c-str">'\n'</span>;
+    n++;
+  }
+  fin.close();
+
+  <span class="c-kw">if</span> (n == 0) {
+    cout &lt;&lt; <span class="c-str">"Файл порожній\n"</span>;
+    <span class="c-kw">return</span> 0;
+  }
+
+  cout &lt;&lt; <span class="c-str">"Масив: "</span>;
+  drukuvaty_masyv(a, n);
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Файл</h4><div class="code"><div class="code-bar"><span class="t">text2.txt</span><button class="copy">Копіювати</button></div><pre><code>Hello world
+C++
+
+Files and streams
+End</code></pre></div>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Hello world &lt;- 11
+C++ &lt;- 3
+ &lt;- 0
+Files and streams &lt;- 17
+End &lt;- 3
+Масив: 11 3 0 17 3 </span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>«Hello world» це 5 букв, пробіл і ще 5 букв, разом 11. Порожній рядок дав 0.</p></div>
+<div class="note warn"><span class="h">З українським текстом числа будуть більші</span><p><code class="inline">length()</code> рахує байти. Латинська літера займає один байт, українська в UTF-8 два. Для слова «Привіт» вийде 12. Тому текст для перевірки англійський.</p></div>
+</section>
+
+<section id="task-3">
+<div class="bay"><span class="bay-num">05</span><span class="bay-label">Задача 3 · матриця</span></div>
+<h2>Задача 3. Матриця n×n з файлу</h2>
+<p class="lead-p">У test.in записана матриця. Треба вивести її з шириною 6, знайти суму і записати результат у test.out.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Порахувати числа</div><p>Розмір n у файлі не вказано, там лише сама матриця. Тому спочатку лише рахуємо числа в <code class="inline">k</code>.</p></li><li><div class="st-h">Знайти n</div><p>Матриця квадратна, отже чисел n*n. Збільшуємо n, поки <code class="inline">n * n &lt; k</code>. Для 9 чисел вийде 3.</p></li><li><div class="st-h">Перевірити</div><p>Якщо <code class="inline">n * n != k</code>, чисел не вистачає або є зайві, і квадратної матриці з них не скласти.</p></li><li><div class="st-h">Прочитати матрицю</div><p>Відкриваємо файл вдруге і читаємо числа у двовимірний масив <code class="inline">a[i][j]</code>.</p></li><li><div class="st-h">Вивести</div><p><code class="inline">setw(6)</code> з бібліотеки iomanip робить ширину 6. Він діє лише на одне наступне значення, тому стоїть усередині циклу.</p></li><li><div class="st-h">Записати суму</div><p><code class="inline">fout</code> працює так само, як cout.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">рахуємо числа</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> k = 0, x;
+<span class="c-kw">while</span> (fin &gt;&gt; x) {
+  k++;
+}
+fin.close();</code></pre></div>
+<div class="code"><div class="code-bar"><span class="t">шукаємо n</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> n = 0;
+<span class="c-kw">while</span> (n * n &lt; k) {
+  n++;
+}</code></pre></div>
+<h4>Чому файл відкривається двічі</h4><p>Після першого читання потік стоїть у кінці файлу. Щоб прочитати числа ще раз, відкриваємо файл знову під іменем <code class="inline">fin2</code>. Тепер n уже відоме і числа лягають у звичайну матрицю.</p><div class="code"><div class="code-bar"><span class="t">читаємо матрицю</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> a[max_n][max_n];
+<span class="c-kw">ifstream</span> fin2(<span class="c-str">"test.in"</span>);
+<span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> j = 0; j &lt; n; j++) {
+    fin2 &gt;&gt; a[i][j];
+  }
+}
+fin2.close();</code></pre></div>
+<div class="code"><div class="code-bar"><span class="t">вивід і сума</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> sum = 0;
+cout &lt;&lt; <span class="c-str">"Матриця "</span> &lt;&lt; n &lt;&lt; <span class="c-str">" x "</span> &lt;&lt; n &lt;&lt; <span class="c-str">":\n"</span>;
+<span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> j = 0; j &lt; n; j++) {
+    cout &lt;&lt; setw(6) &lt;&lt; a[i][j];
+    sum += a[i][j];
+  }
+  cout &lt;&lt; <span class="c-str">'\n'</span>;
+}
+cout &lt;&lt; <span class="c-str">"Сума елементів: "</span> &lt;&lt; sum &lt;&lt; <span class="c-str">'\n'</span>;</code></pre></div>
+<details><summary>Повний код: vp-3.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-19/vp-3.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 3. У файлі test.in записано матрицю nxn. Виведіть матрицю на екран,
+задайте ширину значення матриці рівною 6 символів. Знайдіть суму її елементів.
+Результат запишіть у файл test.out.*/</span>
+
+<span class="c-flag">#include &lt;fstream&gt;</span>
+<span class="c-flag">#include &lt;iomanip&gt;</span>
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> max_n{10};
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">ifstream</span> fin(<span class="c-str">"test.in"</span>);
+  <span class="c-kw">if</span> (!fin) {
+    cout &lt;&lt; <span class="c-str">"Не вдалося відкрити файл test.in\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-cmt">// у файлі лише числа матриці, тому спочатку рахуємо, скільки їх</span>
+  <span class="c-kw">int</span> k = 0, x;
+  <span class="c-kw">while</span> (fin &gt;&gt; x) {
+    k++;
+  }
+  fin.close();
+
+  <span class="c-kw">int</span> n = 0;
+  <span class="c-kw">while</span> (n * n &lt; k) {
+    n++;
+  }
+  <span class="c-kw">if</span> (k == 0 || n * n != k || n &gt; max_n) {
+    cout &lt;&lt; <span class="c-str">"У файлі не квадратна матриця або вона завелика!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-cmt">// відкриваємо файл ще раз, щоб читати з початку</span>
+  <span class="c-kw">int</span> a[max_n][max_n];
+  <span class="c-kw">ifstream</span> fin2(<span class="c-str">"test.in"</span>);
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j = 0; j &lt; n; j++) {
+      fin2 &gt;&gt; a[i][j];
+    }
+  }
+  fin2.close();
+
+  <span class="c-kw">int</span> sum = 0;
+  cout &lt;&lt; <span class="c-str">"Матриця "</span> &lt;&lt; n &lt;&lt; <span class="c-str">" x "</span> &lt;&lt; n &lt;&lt; <span class="c-str">":\n"</span>;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j = 0; j &lt; n; j++) {
+      cout &lt;&lt; setw(6) &lt;&lt; a[i][j];
+      sum += a[i][j];
+    }
+    cout &lt;&lt; <span class="c-str">'\n'</span>;
+  }
+  cout &lt;&lt; <span class="c-str">"Сума елементів: "</span> &lt;&lt; sum &lt;&lt; <span class="c-str">'\n'</span>;
+
+  <span class="c-kw">ofstream</span> fout(<span class="c-str">"test.out"</span>);
+  fout &lt;&lt; <span class="c-str">"Сума елементів: "</span> &lt;&lt; sum &lt;&lt; <span class="c-str">'\n'</span>;
+  fout.close();
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Файл test.in</h4><div class="code"><div class="code-bar"><span class="t">test.in</span><button class="copy">Копіювати</button></div><pre><code>1 -2 3
+14 5 -6
+7 100 9</code></pre></div>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Матриця 3 x 3:
+     1    -2     3
+    14     5    -6
+     7   100     9
+Сума елементів: 131</span></code></pre></div>
+<h4>Файл test.out після запуску</h4><div class="code"><div class="code-bar"><span class="t">test.out</span><button class="copy">Копіювати</button></div><pre><code>Сума елементів: 131</code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>1 - 2 + 3 = 2, 14 + 5 - 6 = 13, 7 + 100 + 9 = 116. Разом 131.</p></div>
+<div class="note info"><span class="h">Якщо файл дасть викладач</span><p>Програма чекає лише числа матриці, до 10×10. Якщо першим у файлі стоїть n, чисел буде на одне більше і програма скаже, що матриця не квадратна. Тоді прибери перше число.</p></div>
+<p class="src">Джерело: <a href="https://en.cppreference.com/w/cpp/io/manip/setw" target="_blank" rel="noopener">cppreference: setw</a></p>
+</section>
+
+<section id="cheat">
+<div class="bay"><span class="bay-num">06</span><span class="bay-label">Довідник</span></div>
+<h2>Шпаргалка</h2>
+<p class="lead-p">Записи, які трапляються в цій лабораторній.</p>
+<table class="tbl"><tr><th>Що зробити</th><th>Як</th></tr><tr><td>Підключити файли</td><td><code class="wrap">#include &lt;fstream&gt;</code></td></tr><tr><td>Читати рядками</td><td><code class="wrap">while (getline(fin, s))</code></td></tr><tr><td>Читати числами</td><td><code class="wrap">while (fin &gt;&gt; x)</code></td></tr><tr><td>Останній символ рядка</td><td><code class="wrap">s[s.length() - 1]</code></td></tr><tr><td>Ширина виводу</td><td><code class="wrap">cout &lt;&lt; setw(6) &lt;&lt; x;</code></td></tr><tr><td>Стерти файл і писати наново</td><td><code class="wrap">ofstream fout("test.out");</code></td></tr></table>
+</section>
+
+<section id="trouble">
+<div class="bay"><span class="bay-num">07</span><span class="bay-label">Довідник · помилки</span></div>
+<h2>Типові помилки</h2>
+<p class="lead-p">Почни з повідомлення програми: воно каже, який файл не знайдено або що не так з даними.</p>
+<details><summary>Не вдалося відкрити файл</summary><div class="body"><p><strong>Причина:</strong> програму запущено не з тієї теки або файл названо інакше.</p><p><strong>Що зробити:</strong> Перейди в <code class="inline">Lab/Lab-19</code> і запусти <code class="inline">../../build/lab-19/vp-1</code>. Команда <code class="inline">ls</code> покаже, чи файл там є.</p></div></details>
+<details><summary>Немає рядків, які закінчуються на !</summary><div class="body"><p><strong>Причина:</strong> таких рядків справді немає, або після «!» стоїть пробіл. Може бути й файл з Windows: там у кінці рядка є ще невидимий символ.</p><p><strong>Що зробити:</strong> Прибери зайвий символ у кінці рядка або збережи файл з переносами LF.</p></div></details>
+<details><summary>У файлі не квадратна матриця або вона завелика!</summary><div class="body"><p><strong>Причина:</strong> кількість чисел не 1, 4, 9, 16 і так далі до 100, або серед чисел трапилася літера, і читання зупинилося.</p><p><strong>Що зробити:</strong> Перерахуй числа у test.in і прибери все зайве.</p></div></details>
+<details><summary>Матриця виводиться без відступів</summary><div class="body"><p><strong>Причина:</strong> <code class="inline">setw(6)</code> написано один раз перед циклом.</p><p><strong>Що зробити:</strong> Постав його перед кожним значенням усередині циклу.</p></div></details>
+</section>
+
+<footer><p><b>Лабораторна 19</b> · Алгоритми та програмування · грудень 2026.</p><p>Код у методичці той самий, що у файлах <code class="inline">.cpp</code> поруч.</p></footer>
+</div></main></div>
+<script>
+// --- copy buttons ---
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var pre = btn.closest('.code').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText.trim()).then(function(){
+      var old = btn.textContent;
+      btn.textContent = '✓ Скопійовано';
+      btn.classList.add('done');
+      setTimeout(function(){ btn.textContent = old; btn.classList.remove('done'); }, 1600);
+    });
+  });
+});
+// --- tabs ---
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var key = btn.getAttribute('data-tab');
+    var tabs = btn.closest('.tabs');
+    tabs.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b===btn); });
+    var panel = tabs.nextElementSibling;
+    while(panel && panel.classList.contains('tab-panel')){
+      panel.classList.toggle('active', panel.getAttribute('data-panel')===key);
+      panel = panel.nextElementSibling;
+    }
+  });
+});
+// --- scrollspy TOC ---
+var links = Array.from(document.querySelectorAll('.toc a'));
+var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+function spy(){
+  var pos = window.scrollY + 120;
+  var current = sections[0];
+  sections.forEach(function(s){ if(s.offsetTop <= pos) current = s; });
+  links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#'+ (current && current.id)); });
+}
+window.addEventListener('scroll', spy, {passive:true});
+spy();
+// --- mobile nav toggle ---
+var toc = document.getElementById('toc');
+var toggle = document.getElementById('navtoggle');
+toggle.addEventListener('click', function(){ toc.classList.toggle('open'); });
+document.querySelectorAll('.toc a').forEach(function(a){
+  a.addEventListener('click', function(){ if(window.innerWidth <= 980) toc.classList.remove('open'); });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+Hello, my name is Andriy
+I study algorithms
+Wow! This line stays
+
+C++ is fun!
+Files are easy!
+The end

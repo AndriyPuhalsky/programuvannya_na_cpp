@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабораторна 16: вказівники та динамічна пам'ять</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* тема: синій C++ */
+  --sea:#00599C;        /* головний колір бренду: посилання, активний пункт змісту, номери кроків */
+  --sea-soft:#e6f1fa;   /* дуже світлий відтінок --sea: тло чипів і виноски .key */
+  --sea-ink:#004a82;    /* темний відтінок --sea для тексту на --sea-soft (контраст від 4.5:1) */
+  --sea-line:#c0dbf0;   /* рамка до --sea-soft */
+  --violet:#5b6cc9;     /* другий акцент бренду: виноски .info */
+  --violet-soft:#eceefb;
+  --violet-ink:#3a489c;
+  --violet-line:#d0d6f4;
+  --ink:#0b2238;        /* основний текст, шапки таблиць, плашка номера розділу */
+  --ink-2:#28435e;      /* лід, підзаголовки h4 */
+  --paper:#f1f5f9;      /* тло сторінки з легким відтінком бренду */
+  --card:#ffffff;
+  --line:#d5e0ea;
+  --line-2:#e5ecf3;
+  --muted:#566b80;
+  --toc-1:#0b2238;      /* градієнт панелі змісту: згори */
+  --toc-2:#0d3a61;      /* і знизу */
+  --toc-text:#bfd0e0;
+  --toc-dim:#7d95ac;
+  --toc-on-active:#d8ebfb;
+  --code-bg:#0b1c2e;
+  --code-fg:#e6edf3;
+  --code-line:#1d3750;
+  --code-bar:#122a42;
+  --inline-bg:#e4edf5;  /* тло коду в рядку */
+  --inline-fg:#0d3f6b;
+  --inline-line:#cbdae8;
+  --row-alt:#f7fafc;    /* парні рядки таблиць */
+  /* ===== СТАЛЕ: однакове в усіх методичках, не змінювати ===== */
+  --teal:#0fa3a3; --cargo:#E8853B; --cargo-soft:#fdeede;
+  --green:#1f9d6b; --green-soft:#e3f5ec; --red:#cf3b4b;
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --maxw:880px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--font-body); font-size:16.5px; line-height:1.72; -webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ---------- Layout ---------- */
+.shell{display:flex; gap:0; max-width:1320px; margin:0 auto; align-items:flex-start}
+.toc{position:sticky; top:0; width:288px; flex:0 0 288px; height:100vh; overflow-y:auto; padding:30px 22px 60px; border-right:1px solid var(--line); background:linear-gradient(180deg,var(--toc-1),var(--toc-2))}
+.toc-brand{display:flex; align-items:center; gap:11px; margin-bottom:26px}
+.toc-brand svg{flex:0 0 auto}
+.toc-brand b{font-family:var(--font-display); color:#fff; font-size:17px; letter-spacing:.2px; line-height:1.2}
+.toc-brand span{display:block; font-size:11.5px; color:var(--toc-dim); font-weight:500; letter-spacing:.5px; text-transform:uppercase; margin-top:2px}
+.toc a{display:block; color:var(--toc-text); text-decoration:none; font-size:13.4px; padding:6px 11px; border-radius:7px; line-height:1.35; transition:background .15s,color .15s}
+.toc a .n{color:var(--toc-dim); font-family:var(--font-mono); font-size:11.5px; margin-right:8px}
+.toc a:hover{background:rgba(255,255,255,.06); color:#fff}
+.toc a.active{background:var(--sea); color:#fff}
+.toc a.active .n{color:var(--toc-on-active)}
+.toc .grp{font-family:var(--font-display); font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--toc-dim); margin:22px 0 7px 11px}
+main{flex:1 1 auto; min-width:0; padding:0 clamp(20px,5vw,72px)}
+.wrap{max-width:var(--maxw); margin:0 auto}
+
+/* ---------- Hero ---------- */
+.hero{position:relative; padding:72px 0 46px; border-bottom:1px solid var(--line)}
+.hero .kicker{font-family:var(--font-mono); font-size:12.5px; letter-spacing:2px; text-transform:uppercase; color:var(--sea); margin-bottom:18px}
+.hero h1{font-family:var(--font-display); font-weight:700; font-size:clamp(34px,5.4vw,54px); line-height:1.05; letter-spacing:-1px; margin:0 0 20px}
+.hero h1 em{font-style:normal; color:var(--sea)}
+.hero .lead{font-size:18.5px; color:var(--ink-2); max-width:660px; margin:0 0 26px}
+.hero-art{margin:26px 0 6px}
+.hero-meta{display:flex; flex-wrap:wrap; gap:10px; margin-top:28px}
+.chip{font-size:13px; font-weight:600; padding:7px 14px; border-radius:999px; background:var(--sea-soft); color:var(--sea-ink); border:1px solid var(--sea-line)}
+.chip.alt{background:var(--cargo-soft); color:#b5641d; border-color:#f3d4b4}
+.chip.alt2{background:var(--green-soft); color:#147a51; border-color:#bfe6d3}
+.chip.alt3{background:var(--violet-soft); color:var(--violet-ink); border-color:var(--violet-line)}
+
+/* ---------- Sections ---------- */
+section{padding:54px 0; border-bottom:1px solid var(--line); scroll-margin-top:18px}
+.bay{display:flex; align-items:center; gap:13px; margin-bottom:8px}
+.bay-num{font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:1px; color:#fff; background:var(--ink); padding:4px 10px; border-radius:6px}
+.bay-label{font-family:var(--font-mono); font-size:11.5px; letter-spacing:2px; text-transform:uppercase; color:var(--muted)}
+h2{font-family:var(--font-display); font-weight:700; font-size:clamp(26px,3.8vw,36px); line-height:1.12; letter-spacing:-.5px; margin:0 0 18px}
+h3{font-family:var(--font-display); font-weight:600; font-size:21px; margin:36px 0 12px; color:var(--ink)}
+h4{font-family:var(--font-display); font-weight:600; font-size:16.5px; margin:24px 0 8px; color:var(--ink-2)}
+p{margin:0 0 16px}
+a{color:var(--sea)}
+strong{font-weight:600; color:var(--ink)}
+ul,ol{margin:0 0 16px; padding-left:22px}
+li{margin:0 0 9px}
+.lead-p{font-size:18px; color:var(--ink-2)}
+.ui{font-weight:600; color:var(--ink)}
+
+/* ---------- Code ---------- */
+.code{position:relative; background:var(--code-bg); color:var(--code-fg); border-radius:12px; margin:0 0 20px; overflow:hidden; border:1px solid var(--code-line)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:9px 14px; background:var(--code-bar); border-bottom:1px solid var(--code-line)}
+.code-bar .t{font-family:var(--font-mono); font-size:11.5px; color:var(--toc-text); letter-spacing:.3px}
+.code-bar .dots{display:flex; gap:6px}
+.code-bar .dots i{width:11px; height:11px; border-radius:50%; display:block}
+.code-bar .dots i:nth-child(1){background:#ff5f57}
+.code-bar .dots i:nth-child(2){background:#febc2e}
+.code-bar .dots i:nth-child(3){background:#28c840}
+.copy{font-family:var(--font-body); font-size:12px; font-weight:600; color:var(--toc-text); background:rgba(255,255,255,.07); border:1px solid var(--code-line); border-radius:6px; padding:4px 11px; cursor:pointer; transition:background .15s,color .15s}
+.copy:hover{background:var(--sea); color:#fff; border-color:var(--sea)}
+.copy.done{background:var(--green); color:#fff; border-color:var(--green)}
+pre{margin:0; padding:16px 16px; overflow-x:auto; font-family:var(--font-mono); font-size:13.5px; line-height:1.65; white-space:pre}
+pre code{font-family:inherit}
+.c-cmt{color:#8a8db8}
+.c-flag{color:#8fd3ff}
+.c-str{color:#9ee493}
+.c-kw{color:#ff9b6b}
+.c-out{color:#9fa3c9}
+.c-ex{color:#ffcf6b}
+code.inline{font-family:var(--font-mono); font-size:.9em; background:var(--inline-bg); color:var(--inline-fg); padding:2px 6px; border-radius:5px; border:1px solid var(--inline-line)}
+
+/* ---------- Callouts ---------- */
+.note{border-radius:11px; padding:15px 18px 15px 17px; margin:0 0 20px; border:1px solid; border-left-width:4px; font-size:15px}
+.note .h{font-weight:700; font-family:var(--font-display); display:block; margin-bottom:3px; font-size:14.5px}
+.note.info{background:var(--violet-soft); border-color:var(--violet-line); border-left-color:var(--violet)}
+.note.info .h{color:var(--violet-ink)}
+.note.warn{background:var(--cargo-soft); border-color:#f3d4b4; border-left-color:var(--cargo)}
+.note.warn .h{color:#b5641d}
+.note.tip{background:var(--green-soft); border-color:#bfe6d3; border-left-color:var(--green)}
+.note.tip .h{color:#147a51}
+.note.key{background:var(--sea-soft); border-color:var(--sea-line); border-left-color:var(--sea)}
+.note.key .h{color:var(--sea-ink)}
+.note p:last-child{margin-bottom:0}
+.note ul{margin-bottom:0}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex; gap:8px; margin:0 0 18px; flex-wrap:wrap}
+.tab-btn{font-family:var(--font-display); font-weight:600; font-size:14.5px; cursor:pointer; padding:10px 18px; border-radius:10px; border:1.5px solid var(--line); background:var(--card); color:var(--muted); display:flex; align-items:center; gap:9px; transition:.15s}
+.tab-btn:hover{border-color:var(--sea); color:var(--sea)}
+.tab-btn.active{background:var(--ink); color:#fff; border-color:var(--ink)}
+.tab-panel{display:none; animation:fade .25s ease}
+.tab-panel.active{display:block}
+.tab-panel .print-h{display:none}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- Steps ---------- */
+.steps{counter-reset:step; list-style:none; padding:0; margin:24px 0}
+.steps>li{position:relative; padding:0 0 26px 56px; margin:0}
+.steps>li:before{counter-increment:step; content:counter(step); position:absolute; left:0; top:-2px; width:38px; height:38px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:17px; display:flex; align-items:center; justify-content:center}
+.steps>li:after{content:""; position:absolute; left:18px; top:38px; bottom:6px; width:2px; background:var(--line)}
+.steps>li:last-child:after{display:none}
+.steps>li .st-h{font-family:var(--font-display); font-weight:600; font-size:17px; margin:6px 0 6px}
+.steps>li p:last-child{margin-bottom:0}
+
+/* ---------- Cards ---------- */
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 0 20px}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin:0 0 20px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:18px 20px}
+.card h4{margin-top:0}
+.card p:last-child{margin-bottom:0}
+.card.pain{border-left:4px solid var(--red)}
+.card.gain{border-left:4px solid var(--green)}
+.card .ic{font-size:22px; margin-bottom:6px; display:block}
+
+/* ---------- Figures & screenshots ---------- */
+figure{margin:24px 0; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 18px 12px; text-align:center}
+figure svg{max-width:100%; height:auto}
+figcaption{font-size:13.5px; color:var(--muted); margin-top:12px; font-style:italic; text-align:left}
+figure.shot{padding:10px 10px 10px}
+figure.shot img{display:block; width:100%; height:auto; border-radius:9px; border:1px solid var(--line)}
+figure.shot figcaption{padding:0 6px}
+.shot-wrap{position:relative; display:block}
+.mark{position:absolute; width:26px; height:26px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.35); border:2px solid #fff; transform:translate(-50%,-50%)}
+.marks{counter-reset:m; list-style:none; padding:0; margin:0 0 16px; display:grid; grid-template-columns:1fr 1fr; gap:6px 18px}
+.marks li{position:relative; padding-left:34px; margin:0 0 4px; font-size:15px}
+.marks li:before{counter-increment:m; content:counter(m); position:absolute; left:0; top:2px; width:24px; height:24px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center}
+
+/* ---------- Table ---------- */
+.tbl{width:100%; border-collapse:collapse; margin:0 0 20px; font-size:14.5px; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.tbl th{background:var(--ink); color:#fff; font-family:var(--font-display); font-weight:600; text-align:left; padding:11px 14px; font-size:13.5px}
+.tbl td{padding:10px 14px; border-top:1px solid var(--line-2); vertical-align:top}
+.tbl td code{font-family:var(--font-mono); font-size:12.8px; background:var(--inline-bg); padding:2px 6px; border-radius:5px; color:var(--inline-fg); white-space:nowrap}
+.tbl td code.wrap{white-space:normal}
+.tbl tr:nth-child(even) td{background:var(--row-alt)}
+
+/* ---------- Details ---------- */
+details{background:var(--card); border:1px solid var(--line); border-radius:11px; margin:0 0 12px; overflow:hidden}
+summary{cursor:pointer; padding:14px 18px; font-family:var(--font-display); font-weight:600; font-size:15.5px; list-style:none; display:flex; align-items:center; gap:10px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸"; color:var(--sea); transition:transform .2s; display:inline-block}
+details[open] summary:before{transform:rotate(90deg)}
+details .body{padding:0 18px 16px; border-top:1px solid var(--line-2)}
+details .body p:first-child{margin-top:14px}
+details .body .code{margin-top:12px}
+
+/* ---------- Misc ---------- */
+.divider-deco{display:flex; align-items:center; gap:14px; margin:40px 0; color:var(--muted)}
+.divider-deco:before,.divider-deco:after{content:""; flex:1; height:1px; background:var(--line)}
+.kbd{font-family:var(--font-mono); font-size:12px; background:#fff; border:1px solid var(--inline-line); border-bottom-width:2px; border-radius:5px; padding:1px 7px; color:var(--ink); white-space:nowrap}
+.anatomy{font-family:var(--font-mono); font-size:13.5px; background:var(--code-bg); color:var(--code-fg); border-radius:10px; padding:18px; margin:0 0 8px; overflow-x:auto; white-space:pre; line-height:1.6}
+.anatomy .lbl{color:var(--cargo)}
+.anatomy .hl{color:#8fd3ff}
+.src{font-size:13.5px; color:var(--muted); margin:-6px 0 18px}
+.src a{color:var(--muted)}
+footer{padding:46px 0 70px; color:var(--muted); font-size:14px}
+footer b{color:var(--ink); font-family:var(--font-display)}
+
+/* mobile nav */
+.navtoggle{display:none}
+@media (max-width:980px){
+  .toc{position:fixed; left:0; top:0; z-index:50; transform:translateX(-105%); transition:transform .25s; box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .toc.open{transform:none}
+  .navtoggle{display:flex; position:fixed; top:14px; left:14px; z-index:60; align-items:center; gap:8px; background:var(--ink); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-family:var(--font-display); font-weight:600; font-size:14px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  main{padding-top:8px}
+  .hero{padding-top:60px}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .grid2,.grid3,.marks{grid-template-columns:1fr}
+  pre{font-size:12.5px}
+  .hero h1{font-size:32px}
+}
+
+/* ---------- Print (PDF) ---------- */
+@media print{
+  @page{size:A4}
+  html,body{background:#fff; font-size:12.4px; line-height:1.55}
+  .toc,.navtoggle,.copy{display:none !important}
+  .shell{display:block; max-width:none}
+  main{padding:0}
+  .wrap{max-width:none}
+  .hero{padding:10px 0 22px}
+  .hero h1{font-size:34px}
+  .hero .lead{font-size:14px}
+  section{padding:18px 0; break-inside:auto}
+  .bay{break-after:avoid; break-inside:avoid}
+  footer{break-inside:avoid; padding:12px 0 0; font-size:11px}
+  footer p{margin:0 0 6px}
+  h2{font-size:24px; break-after:avoid; break-before:avoid}
+  h3{font-size:16.5px; margin-top:20px; break-after:avoid}
+  h4{font-size:13.5px; margin-top:14px; break-after:avoid}
+  .code,.card,figure,.note,.anatomy,details,.tbl tr{break-inside:avoid}
+  .steps>li .st-h{break-after:avoid}
+  .mark{box-shadow:none}
+  details{margin:0 0 8px}
+  details .body{padding:0 14px 10px}
+  details .body p{margin:6px 0}
+  summary{padding:9px 14px}
+  .tbl{break-inside:auto}
+  pre{font-size:10.8px; white-space:pre-wrap; word-break:break-word}
+  .anatomy{font-size:10.4px; white-space:pre-wrap; word-break:break-word; overflow:visible}
+  .tab-panel{display:block !important; animation:none}
+  .tab-panel .print-h{display:block; font-family:var(--font-display); font-weight:700; font-size:15px; margin:10px 0 8px; color:var(--ink)}
+  .tabs{display:none}
+  .tab-panel + .tab-panel{margin-top:14px; padding-top:10px; border-top:1px dashed var(--line)}
+  details{break-inside:avoid}
+  summary:before{content:"▾"}
+  figure.shot img{max-height:92mm; width:auto; max-width:100%; margin:0 auto}
+  figure{margin:14px 0; padding:14px 12px 8px}
+  figure.shot{padding:8px}
+  .grid2{gap:10px}
+  .card{padding:12px 14px}
+  .note{padding:10px 14px 10px 13px; font-size:12px}
+  a{text-decoration:none; color:var(--ink)}
+  .src a{color:var(--muted)}
+}
+</style>
+</head>
+<body>
+<button class="navtoggle" id="navtoggle" aria-label="Меню">☰ Зміст</button>
+<div class="shell">
+<nav class="toc" id="toc">
+<div class="toc-brand"><svg width="38" height="38" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="var(--sea)"/><path d="M19 12.5a8 8 0 1 0 0 13" stroke="#fff" stroke-width="3.6"/><path d="M21 19h6M24 16v6M29 19h6M32 16v6" stroke="#fff" stroke-width="2"/></svg><div><b>Лабораторна 16</b><span>Методичка · C++</span></div></div>
+<a href="#start"><span class="n">00</span>Як читати</a>
+<div class="grp">Теорія</div>
+<a href="#pointers"><span class="n">01</span>Вказівник і масив</a>
+<a href="#memory"><span class="n">02</span>new і delete[]</a>
+<div class="grp">Практика</div>
+<a href="#run"><span class="n">03</span>Як запустити</a>
+<div class="grp">Задачі</div>
+<a href="#task-1"><span class="n">04</span>Сума квадратів</a>
+<a href="#task-2"><span class="n">05</span>Заміна від'ємних</a>
+<a href="#task-3"><span class="n">06</span>Суми рядків</a>
+<a href="#task-4"><span class="n">07</span>Діагональ</a>
+<a href="#task-5"><span class="n">08</span>Спільні елементи</a>
+<a href="#task-6"><span class="n">09</span>Видалення рядка</a>
+<div class="grp">Довідник</div>
+<a href="#cheat"><span class="n">10</span>Шпаргалка</a>
+<a href="#trouble"><span class="n">11</span>Типові помилки</a>
+</nav>
+<main><div class="wrap">
+<header class="hero" id="top"><div class="kicker">Лабораторна робота 16</div><h1>Вказівники <em>та динамічна пам'ять</em></h1><p class="lead">Розбір шести задач: чотири на обхід масивів і матриць вказівниками, дві на динамічну пам'ять. До кожної є міркування, код і справжній вивід.</p>
+<div class="hero-art"><svg width="100%" viewBox="0 0 820 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Вказівник p показує на перший елемент масиву a"><rect width="820" height="230" rx="16" fill="var(--ink)"/><rect x="60" y="85" width="110" height="60" rx="8" fill="var(--cargo)" stroke="#fff" stroke-width="2"/><text x="115" y="122" font-family="JetBrains Mono, Menlo, monospace" font-size="24" fill="#fff" text-anchor="middle" font-weight="700">p</text><text x="115" y="170" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">вказівник</text><rect x="300" y="85" width="84" height="60" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="342" y="123" font-family="JetBrains Mono, Menlo, monospace" font-size="22" fill="var(--ink)" text-anchor="middle" font-weight="700">7</text><text x="342" y="170" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">a</text><rect x="392" y="85" width="84" height="60" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="434" y="123" font-family="JetBrains Mono, Menlo, monospace" font-size="22" fill="var(--ink)" text-anchor="middle" font-weight="700">-3</text><text x="434" y="170" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">a + 1</text><rect x="484" y="85" width="84" height="60" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="526" y="123" font-family="JetBrains Mono, Menlo, monospace" font-size="22" fill="var(--ink)" text-anchor="middle" font-weight="700">12</text><text x="526" y="170" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">a + 2</text><rect x="576" y="85" width="84" height="60" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="618" y="123" font-family="JetBrains Mono, Menlo, monospace" font-size="22" fill="var(--ink)" text-anchor="middle" font-weight="700">5</text><text x="618" y="170" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">a + 3</text><rect x="668" y="85" width="84" height="60" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="710" y="123" font-family="JetBrains Mono, Menlo, monospace" font-size="22" fill="var(--ink)" text-anchor="middle" font-weight="700">-8</text><text x="710" y="170" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">a + 4</text><line x1="174" y1="115" x2="290.0" y2="115.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="296,115 286.1,110.2 286.1,119.8" fill="var(--cargo)"/><text x="532" y="58" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="#bfd0e0" text-anchor="middle" font-weight="500">масив a</text></svg></div>
+<div class="hero-meta"><span class="chip">C++23, clang</span><span class="chip alt">macOS, скрипт run</span><span class="chip alt2">6 задач</span></div></header>
+<section id="start">
+<div class="bay"><span class="bay-num">00</span><span class="bay-label">Старт</span></div>
+<h2>Як читати цей документ</h2>
+<p class="lead-p">Тут розібрані всі 6 задач лабораторної 16: що просять, як до цього дійти і чому код саме такий.</p>
+<div class="grid2"><div class="card"><span class="ic">📖</span><h4>Порядок</h4><p>Спочатку коротка теорія про вказівники, потім задачі. Кожна наступна бере щось із попередньої, тому краще йти підряд.</p></div><div class="card"><span class="ic">⌨️</span><h4>Код</h4><p>У розділі задачі показано головний фрагмент. Повний файл сховано під рядком «Повний код».</p></div></div><div class="note info"><span class="h">Які файли до якої задачі</span><p>Задача 1 лежить у <code class="inline">vp-1.cpp</code>, задача 2 у <code class="inline">vp-2.cpp</code> і так до <code class="inline">vp-6.cpp</code>. У файлі цієї лабораторної варіантів немає, тому зроблені всі задачі.</p></div>
+</section>
+
+<section id="pointers">
+<div class="bay"><span class="bay-num">01</span><span class="bay-label">Теорія · вказівники</span></div>
+<h2>Вказівник і масив</h2>
+<p class="lead-p">Вказівник зберігає адресу. Якщо адреса вказує на елемент масиву, через неї можна цей елемент прочитати або змінити.</p>
+<table class="tbl"><tr><th>Запис</th><th>Що означає</th></tr><tr><td><code class="wrap">int *p;</code></td><td>p зберігає адресу цілого числа</td></tr><tr><td><code class="wrap">p = &amp;x;</code></td><td>записати в p адресу змінної x</td></tr><tr><td><code class="wrap">*p</code></td><td>значення за цією адресою</td></tr><tr><td><code class="wrap">p = a;</code></td><td>p вказує на перший елемент масиву a</td></tr><tr><td><code class="wrap">++p</code></td><td>перейти до наступного елемента</td></tr><tr><td><code class="wrap">p - a</code></td><td>індекс елемента, на який вказує p</td></tr><tr><td><code class="wrap">*(*(a + i) + j)</code></td><td>те саме, що a[i][j]</td></tr></table>
+<figure><svg viewBox="0 0 760 190" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Вказівник p зберігає адресу елемента масиву"><rect x="200" y="70" width="90" height="50" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="245" y="101" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="var(--ink)" text-anchor="middle" font-weight="700">7</text><text x="245" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">a[0]</text><text x="245" y="166" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">*(a + 0)</text><rect x="300" y="70" width="90" height="50" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="345" y="101" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="var(--ink)" text-anchor="middle" font-weight="700">-3</text><text x="345" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">a[1]</text><text x="345" y="166" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">*(a + 1)</text><rect x="400" y="70" width="90" height="50" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="445" y="101" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="var(--ink)" text-anchor="middle" font-weight="700">12</text><text x="445" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">a[2]</text><text x="445" y="166" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">*(a + 2)</text><rect x="500" y="70" width="90" height="50" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="545" y="101" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="var(--ink)" text-anchor="middle" font-weight="700">5</text><text x="545" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">a[3]</text><text x="545" y="166" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">*(a + 3)</text><rect x="600" y="70" width="90" height="50" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="645" y="101" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="var(--ink)" text-anchor="middle" font-weight="700">-8</text><text x="645" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">a[4]</text><text x="645" y="166" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">*(a + 4)</text><rect x="20" y="70" width="100" height="50" rx="8" fill="var(--cargo-soft)" stroke="var(--cargo)" stroke-width="2"/><text x="70" y="101" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="var(--ink)" text-anchor="middle" font-weight="700">p</text><path d="M70 66 V32 H445 V56" fill="none" stroke="var(--cargo)" stroke-width="3"/><line x1="445" y1="50" x2="445.0" y2="62.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="445,68 449.8,58.1 440.2,58.1" fill="var(--cargo)"/><text x="260" y="24" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="var(--ink-2)" text-anchor="middle" font-weight="500">p = a + 2</text></svg><figcaption>Тут p вказує на третій елемент, тому *p дорівнює 12. Після ++p він вказуватиме на 5.</figcaption></figure>
+<h4>Обхід масиву</h4><p>Майже в кожній задачі є такий цикл. Він починає з першого елемента і йде, поки не дійде до кінця масиву:</p><div class="code"><div class="code-bar"><span class="t">обхід масиву вказівником</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">void</span> drukuvaty_masyv(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> <span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    cout &lt;&lt; *p &lt;&lt; <span class="c-str">'\t'</span>;
+  }
+  cout &lt;&lt; <span class="c-str">'\n'</span>;
+}</code></pre></div>
+<div class="note info"><span class="h">Навіщо const</span><p>У функції друку стоїть <code class="inline">const int *</code>. Через такий вказівник елемент можна прочитати, але не змінити. Якщо випадково написати там присвоєння, компілятор покаже помилку.</p></div>
+<p class="src">Джерело: <a href="https://en.cppreference.com/w/cpp/language/pointer" target="_blank" rel="noopener">cppreference: Pointer declaration</a></p>
+</section>
+
+<section id="memory">
+<div class="bay"><span class="bay-num">02</span><span class="bay-label">Теорія · пам'ять</span></div>
+<h2>Динамічна пам'ять: new і delete[]</h2>
+<p class="lead-p">Звичайний масив має розмір, відомий наперед. Динамічний створюється під час роботи програми, коли розмір уже ввели.</p>
+<div class="code"><div class="code-bar"><span class="t">створити</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> *a = <span class="c-kw">new</span> <span class="c-kw">int</span>[n];
+<span class="c-kw">int</span> *b = <span class="c-kw">new</span> <span class="c-kw">int</span>[m];</code></pre></div>
+<div class="code"><div class="code-bar"><span class="t">звільнити</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">delete</span>[] a;
+<span class="c-kw">delete</span>[] b;
+<span class="c-kw">delete</span>[] c;</code></pre></div>
+<p>Правило просте: скільки разів виконався <code class="inline">new</code>, стільки разів має виконатися <code class="inline">delete[]</code>. Динамічна пам'ять потрібна в задачах 5 і 6, бо цього вимагає умова. В інших досить звичайного масиву.</p><h4>Матриця</h4><figure><svg viewBox="0 0 760 250" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Динамічна матриця: вказівник a, масив вказівників і рядки"><rect x="20" y="95" width="90" height="46" rx="8" fill="var(--cargo-soft)" stroke="var(--cargo)" stroke-width="2"/><text x="65" y="124" font-family="JetBrains Mono, Menlo, monospace" font-size="18" fill="var(--ink)" text-anchor="middle" font-weight="700">a</text><text x="65" y="165" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">int **</text><line x1="112" y1="118" x2="192.0" y2="118.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="198,118 188.1,113.2 188.1,122.8" fill="var(--cargo)"/><rect x="200" y="30" width="100" height="46" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="250" y="59" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="700">a[0]</text><line x1="302" y1="53" x2="392.0" y2="53.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="398,53 388.1,48.2 388.1,57.8" fill="var(--cargo)"/><rect x="400" y="30" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="433" y="59" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">16</text><rect x="472" y="30" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="505" y="59" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">9</text><rect x="544" y="30" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="577" y="59" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">-19</text><rect x="200" y="92" width="100" height="46" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="250" y="121" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="700">a[1]</text><line x1="302" y1="115" x2="392.0" y2="115.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="398,115 388.1,110.2 388.1,119.8" fill="var(--cargo)"/><rect x="400" y="92" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="433" y="121" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">1</text><rect x="472" y="92" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="505" y="121" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">6</text><rect x="544" y="92" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="577" y="121" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">14</text><rect x="200" y="154" width="100" height="46" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="250" y="183" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="700">a[2]</text><line x1="302" y1="177" x2="392.0" y2="177.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="398,177 388.1,172.2 388.1,181.8" fill="var(--cargo)"/><rect x="400" y="154" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="433" y="183" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">-6</text><rect x="472" y="154" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="505" y="183" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">-8</text><rect x="544" y="154" width="66" height="46" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="577" y="183" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="500">-4</text><text x="250" y="232" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">масив вказівників</text><text x="505" y="232" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--muted)" text-anchor="middle" font-weight="500">рядки, кожен окремо в пам'яті</text></svg><figcaption>Спочатку створюється масив вказівників, потім кожен рядок. Звільняється все у зворотному порядку.</figcaption></figure>
+<p class="src">Джерело: <a href="https://en.cppreference.com/w/cpp/language/new" target="_blank" rel="noopener">cppreference: new</a>, <a href="https://en.cppreference.com/w/cpp/language/delete" target="_blank" rel="noopener">cppreference: delete</a></p>
+</section>
+
+<section id="run">
+<div class="bay"><span class="bay-num">03</span><span class="bay-label">Практика · запуск</span></div>
+<h2>Як зібрати й запустити</h2>
+<p class="lead-p">Усе робиться з кореня теки «Алгоритми» скриптом run.</p>
+<div class="code"><div class="code-bar"><span class="t">термінал</span><button class="copy">Копіювати</button></div><pre><code>./run Lab/Lab-16/vp-1.cpp</code></pre></div>
+<p>Скрипт збере програму в <code class="inline">build/lab-16/vp-1</code> і одразу запустить. Для інших задач міняється лише номер.</p><div class="note warn"><span class="h">Числа будуть інші</span><p>Масиви заповнюються випадково, тому твій вивід не збігатиметься з прикладами. Перевіряй відповідь за своїми числами, як це зроблено в кожному розділі.</p></div>
+</section>
+
+<section id="task-1">
+<div class="bay"><span class="bay-num">04</span><span class="bay-label">Задача 1 · масив</span></div>
+<h2>Задача 1. Сума квадратів додатних на непарних позиціях</h2>
+<p class="lead-p">Дано масив дійсних чисел. Треба взяти елементи на непарних позиціях, з них лише додатні, і скласти їхні квадрати.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Розібратися з номерами</div><p>В умові i починається з 1, а в C++ індекси з 0. Позиції 1, 3, 5 це <code class="inline">a[0]</code>, <code class="inline">a[2]</code>, <code class="inline">a[4]</code>.</p></li><li><div class="st-h">Іти через один елемент</div><p>Починаємо з <code class="inline">p = a</code> і додаємо по 2. Тоді парні позиції просто пропускаються і перевіряти номер не треба.</p></li><li><div class="st-h">Перевірити знак</div><p>Якщо <code class="inline">*p &gt; 0</code>, додаємо <code class="inline">*p * *p</code>. Перша зірочка тут читає значення, середня множить, остання знову читає.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">головний цикл</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">float</span> suma = 0;
+<span class="c-kw">for</span> (<span class="c-kw">float</span> *p = a; p &lt; a + n; p += 2) {
+  <span class="c-kw">if</span> (*p &gt; 0) {
+    suma += *p * *p;
+  }
+}</code></pre></div>
+<details><summary>Повний код: vp-1.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-16/vp-1.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 1. Дано масив дійсних чисел A[i], i = 1, ..., n. Використовуючи
+вказівники, знайти суму квадратів тих елементів, які розташовані на непарних
+позиціях і є додатними. Вивести отримане значення на екран.*/</span>
+
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;random&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> ARR_MAX_SIZE = 100;
+mt19937 generator{random_device{}()};
+
+<span class="c-kw">int</span> vypadkove(<span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  uniform_int_distribution&lt;<span class="c-kw">int</span>&gt; rozpodil{vid, do_vkl};
+  <span class="c-kw">return</span> rozpodil(generator);
+}
+
+<span class="c-kw">void</span> zapovnyty_masyv(<span class="c-kw">float</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">float</span> *p = a; p &lt; a + n; ++p) {
+    *p = vypadkove(-100, 100) / 10.0f;
+  }
+}
+
+<span class="c-kw">void</span> drukuvaty_masyv(<span class="c-kw">const</span> <span class="c-kw">float</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> <span class="c-kw">float</span> *p = a; p &lt; a + n; ++p) {
+    cout &lt;&lt; *p &lt;&lt; <span class="c-str">'\t'</span>;
+  }
+  cout &lt;&lt; <span class="c-str">'\n'</span>;
+}
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">int</span> n;
+  cout &lt;&lt; <span class="c-str">"n ="</span>;
+  cin &gt;&gt; n;
+  <span class="c-kw">if</span> (n &lt; 1 || n &gt; ARR_MAX_SIZE) {
+    cout &lt;&lt; <span class="c-str">"Некоректний розмір масиву (від 1 до "</span> &lt;&lt; ARR_MAX_SIZE &lt;&lt; <span class="c-str">")!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">float</span> a[ARR_MAX_SIZE];
+  zapovnyty_masyv(a, n);
+  drukuvaty_masyv(a, n);
+
+  <span class="c-cmt">// номери з 1, тому непарні номери 1, 3, 5... це a[0], a[2], a[4]...</span>
+  <span class="c-kw">float</span> suma = 0;
+  <span class="c-kw">for</span> (<span class="c-kw">float</span> *p = a; p &lt; a + n; p += 2) {
+    <span class="c-kw">if</span> (*p &gt; 0) {
+      suma += *p * *p;
+    }
+  }
+
+  cout &lt;&lt; <span class="c-str">"Сума квадратів додатних елементів на непарних позиціях: "</span> &lt;&lt; suma
+       &lt;&lt; <span class="c-str">'\n'</span>;
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">n =7
+-4.9	-2.9	-10	-7.1	3.4	9.4	7.7	
+Сума квадратів додатних елементів на непарних позиціях: 70.85</span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>На непарних позиціях стоять -4.9, -10, 3.4 і 7.7. Додатні з них 3.4 і 7.7. Рахуємо: 11.56 + 59.29 = 70.85. Збігається.</p></div>
+</section>
+
+<section id="task-2">
+<div class="bay"><span class="bay-num">05</span><span class="bay-label">Задача 2 · масив</span></div>
+<h2>Задача 2. Замінити від'ємні на модуль попереднього</h2>
+<p class="lead-p">Кожен від'ємний елемент треба замінити модулем того, що стоїть перед ним. Перший елемент не чіпаємо.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Почати з другого елемента</div><p>У першого попереднього немає, тому цикл стартує з <code class="inline">a + 1</code>. Окрема умова для першого вже не потрібна.</p></li><li><div class="st-h">Узяти попередній</div><p>Якщо p вказує на поточний елемент, то <code class="inline">*(p - 1)</code> це сусід зліва.</p></li><li><div class="st-h">Записати модуль</div><p>Функція <code class="inline">abs</code> робить з від'ємного числа додатне.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">головний цикл</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">for</span> (<span class="c-kw">int</span> *p = a + 1; p &lt; a + n; ++p) {
+  <span class="c-kw">if</span> (*p &lt; 0) {
+    *p = abs(*(p - 1));
+  }
+}</code></pre></div>
+<details><summary>Повний код: vp-2.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-16/vp-2.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 2. Дано масив цілих чисел A[i], i = 1, ..., n. Використовуючи
+вказівники, замінити всі від'ємні елементи масиву на значення модуля
+попереднього елемента. Якщо попереднього елемента не існує - залишити число
+без змін. Вивести змінений масив.*/</span>
+
+<span class="c-flag">#include &lt;cstdlib&gt;</span>
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;random&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> ARR_MAX_SIZE = 100;
+mt19937 generator{random_device{}()};
+
+<span class="c-kw">int</span> vypadkove(<span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  uniform_int_distribution&lt;<span class="c-kw">int</span>&gt; rozpodil{vid, do_vkl};
+  <span class="c-kw">return</span> rozpodil(generator);
+}
+
+<span class="c-kw">void</span> zapovnyty_masyv(<span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    *p = vypadkove(-20, 20);
+  }
+}
+
+<span class="c-kw">void</span> drukuvaty_masyv(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> <span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    cout &lt;&lt; *p &lt;&lt; <span class="c-str">'\t'</span>;
+  }
+  cout &lt;&lt; <span class="c-str">'\n'</span>;
+}
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">int</span> n;
+  cout &lt;&lt; <span class="c-str">"n ="</span>;
+  cin &gt;&gt; n;
+  <span class="c-kw">if</span> (n &lt; 1 || n &gt; ARR_MAX_SIZE) {
+    cout &lt;&lt; <span class="c-str">"Некоректний розмір масиву (від 1 до "</span> &lt;&lt; ARR_MAX_SIZE &lt;&lt; <span class="c-str">")!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">int</span> a[ARR_MAX_SIZE];
+  zapovnyty_masyv(a, n);
+  cout &lt;&lt; <span class="c-str">"Початковий масив:\n"</span>;
+  drukuvaty_masyv(a, n);
+
+  <span class="c-cmt">// перший елемент попереднього не має, тому починаємо з a + 1</span>
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> *p = a + 1; p &lt; a + n; ++p) {
+    <span class="c-kw">if</span> (*p &lt; 0) {
+      *p = abs(*(p - 1));
+    }
+  }
+
+  cout &lt;&lt; <span class="c-str">"Змінений масив:\n"</span>;
+  drukuvaty_masyv(a, n);
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">n =7
+Початковий масив:
+-1	-6	6	14	16	-5	-11	
+Змінений масив:
+-1	1	6	14	16	16	16	</span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>Перший елемент -1 лишився. Замість -6 став модуль від -1, тобто 1. Замість -5 стало 16.</p></div>
+<div class="note warn"><span class="h">Два від'ємні підряд</span><p>Останні числа були 16, -5, -11. Коли черга дійшла до -11, перед ним уже стояло 16 (замість -5), тому записалося 16. Масив змінюється одразу, зліва направо. Якби брали початкове значення, вийшло б 5. В умові це не уточнено, тож краще знати, як працює твій варіант.</p></div>
+</section>
+
+<section id="task-3">
+<div class="bay"><span class="bay-num">06</span><span class="bay-label">Задача 3 · матриця</span></div>
+<h2>Задача 3. Суми рядків і рядок з найбільшою сумою</h2>
+<p class="lead-p">Є матриця n×m. Для кожного рядка рахуємо суму, складаємо ці суми в окремий масив і шукаємо найбільшу.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Створити масив для сум</div><p>Рядків n, отже і сум n. Масив <code class="inline">sumy</code> спочатку заповнений нулями, бо до нього будемо додавати.</p></li><li><div class="st-h">Пройти матрицю</div><p>Зовнішній цикл іде по рядках, внутрішній по стовпцях. Елемент <code class="inline">a[i][j]</code> через вказівники пишеться <code class="inline">*(*(a + i) + j)</code>.</p></li><li><div class="st-h">Знайти найбільшу</div><p>Вказівник <code class="inline">pmax</code> спочатку дивиться на першу суму. Коли трапляється більша, переставляємо його туди.</p></li><li><div class="st-h">Отримати індекс</div><p><code class="inline">pmax - sumy</code> показує, на скільки елементів pmax відійшов від початку. Це і є індекс рядка.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">рахуємо суми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> sumy[max_rows]{};
+<span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; cols; ++j) {
+    *(sumy + i) += *(*(a + i) + j); <span class="c-cmt">// те саме, що sumy[i] += a[i][j]</span>
+  }
+}</code></pre></div>
+<div class="code"><div class="code-bar"><span class="t">шукаємо найбільшу</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> *pmax = sumy;
+<span class="c-kw">for</span> (<span class="c-kw">int</span> *p = sumy; p &lt; sumy + rows; ++p) {
+  <span class="c-kw">if</span> (*p &gt; *pmax) {
+    pmax = p;
+  }
+}</code></pre></div>
+<details><summary>Повний код: vp-3.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-16/vp-3.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 3. Дано матрицю A розмірності n×m. Використовуючи вказівники,
+обчислити суму елементів кожного рядка та створити одновимірний масив, що
+містить ці суми. Знайти індекс рядка з найбільшою сумою елементів.*/</span>
+
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;random&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> max_rows{10};
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> max_cols{10};
+mt19937 generator{random_device{}()};
+
+<span class="c-kw">int</span> vypadkove(<span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  uniform_int_distribution&lt;<span class="c-kw">int</span>&gt; rozpodil{vid, do_vkl};
+  <span class="c-kw">return</span> rozpodil(generator);
+}
+
+<span class="c-kw">void</span> zapovnyty(<span class="c-kw">int</span> a[][max_cols], <span class="c-kw">int</span> rows, <span class="c-kw">int</span> cols, <span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; cols; ++j) {
+      *(*(a + i) + j) = vypadkove(vid, do_vkl);
+    }
+  }
+}
+
+<span class="c-kw">void</span> drukuvaty(<span class="c-kw">const</span> <span class="c-kw">int</span> a[][max_cols], <span class="c-kw">int</span> rows, <span class="c-kw">int</span> cols) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; cols; ++j) {
+      cout &lt;&lt; *(*(a + i) + j) &lt;&lt; <span class="c-str">'\t'</span>;
+    }
+    cout &lt;&lt; <span class="c-str">'\n'</span>;
+  }
+  cout &lt;&lt; <span class="c-str">"("</span> &lt;&lt; rows &lt;&lt; <span class="c-str">" x "</span> &lt;&lt; cols &lt;&lt; <span class="c-str">")\n"</span>;
+}
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">int</span> rows, cols;
+  cout &lt;&lt; <span class="c-str">"Введіть кількість рядків n (від 1 до "</span> &lt;&lt; max_rows &lt;&lt; <span class="c-str">"): "</span>;
+  cin &gt;&gt; rows;
+  cout &lt;&lt; <span class="c-str">"Введіть кількість стовпців m (від 1 до "</span> &lt;&lt; max_cols &lt;&lt; <span class="c-str">"): "</span>;
+  cin &gt;&gt; cols;
+
+  <span class="c-kw">if</span> (rows &lt;= 0 || rows &gt; max_rows || cols &lt;= 0 || cols &gt; max_cols) {
+    cout &lt;&lt; <span class="c-str">"Некоректний розмір матриці!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">int</span> a[max_rows][max_cols]{};
+  zapovnyty(a, rows, cols, -20, 20);
+
+  cout &lt;&lt; <span class="c-str">"Матриця:\n"</span>;
+  drukuvaty(a, rows, cols);
+
+  <span class="c-kw">int</span> sumy[max_rows]{};
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; cols; ++j) {
+      *(sumy + i) += *(*(a + i) + j); <span class="c-cmt">// те саме, що sumy[i] += a[i][j]</span>
+    }
+  }
+
+  cout &lt;&lt; <span class="c-str">"Суми рядків: "</span>;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> *p = sumy; p &lt; sumy + rows; ++p) {
+    cout &lt;&lt; *p &lt;&lt; <span class="c-str">' '</span>;
+  }
+  cout &lt;&lt; <span class="c-str">'\n'</span>;
+
+  <span class="c-kw">int</span> *pmax = sumy;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> *p = sumy; p &lt; sumy + rows; ++p) {
+    <span class="c-kw">if</span> (*p &gt; *pmax) {
+      pmax = p;
+    }
+  }
+
+  cout &lt;&lt; <span class="c-str">"Індекс рядка з найбільшою сумою: "</span> &lt;&lt; pmax - sumy &lt;&lt; <span class="c-str">" (сума "</span>
+       &lt;&lt; *pmax &lt;&lt; <span class="c-str">")\n"</span>;
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Введіть кількість рядків n (від 1 до 10): 3
+Введіть кількість стовпців m (від 1 до 10): 4
+Матриця:
+-3	-7	-15	8	
+16	-12	13	0	
+1	-8	-12	-18	
+(3 x 4)
+Суми рядків: -17 17 -37 
+Індекс рядка з найбільшою сумою: 1 (сума 17)</span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>Другий рядок: 16 - 12 + 13 + 0 = 17, це найбільша сума. Індекс 1, бо індекси рахуються з 0.</p></div>
+</section>
+
+<section id="task-4">
+<div class="bay"><span class="bay-num">07</span><span class="bay-label">Задача 4 · матриця</span></div>
+<h2>Задача 4. Добуток вище діагоналі, кількість нижче</h2>
+<p class="lead-p">У квадратній матриці треба перемножити все, що вище головної діагоналі, і порахувати, скільки елементів нижче неї.</p>
+<h4>Як міркувати</h4><p>Уся задача тримається на порівнянні i та j. На головній діагоналі вони рівні.</p><figure><svg viewBox="0 0 760 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Головна діагональ матриці 4 на 4"><rect x="230" y="12" width="70" height="46" rx="8" fill="#d8ebfb" stroke="var(--line)" stroke-width="2"/><text x="265" y="41" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">=</text><rect x="306" y="12" width="70" height="46" rx="8" fill="var(--green-soft)" stroke="var(--line)" stroke-width="2"/><text x="341" y="41" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &gt; i</text><rect x="382" y="12" width="70" height="46" rx="8" fill="var(--green-soft)" stroke="var(--line)" stroke-width="2"/><text x="417" y="41" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &gt; i</text><rect x="458" y="12" width="70" height="46" rx="8" fill="var(--green-soft)" stroke="var(--line)" stroke-width="2"/><text x="493" y="41" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &gt; i</text><rect x="230" y="64" width="70" height="46" rx="8" fill="var(--cargo-soft)" stroke="var(--line)" stroke-width="2"/><text x="265" y="93" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &lt; i</text><rect x="306" y="64" width="70" height="46" rx="8" fill="#d8ebfb" stroke="var(--line)" stroke-width="2"/><text x="341" y="93" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">=</text><rect x="382" y="64" width="70" height="46" rx="8" fill="var(--green-soft)" stroke="var(--line)" stroke-width="2"/><text x="417" y="93" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &gt; i</text><rect x="458" y="64" width="70" height="46" rx="8" fill="var(--green-soft)" stroke="var(--line)" stroke-width="2"/><text x="493" y="93" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &gt; i</text><rect x="230" y="116" width="70" height="46" rx="8" fill="var(--cargo-soft)" stroke="var(--line)" stroke-width="2"/><text x="265" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &lt; i</text><rect x="306" y="116" width="70" height="46" rx="8" fill="var(--cargo-soft)" stroke="var(--line)" stroke-width="2"/><text x="341" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &lt; i</text><rect x="382" y="116" width="70" height="46" rx="8" fill="#d8ebfb" stroke="var(--line)" stroke-width="2"/><text x="417" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">=</text><rect x="458" y="116" width="70" height="46" rx="8" fill="var(--green-soft)" stroke="var(--line)" stroke-width="2"/><text x="493" y="145" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &gt; i</text><rect x="230" y="168" width="70" height="46" rx="8" fill="var(--cargo-soft)" stroke="var(--line)" stroke-width="2"/><text x="265" y="197" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &lt; i</text><rect x="306" y="168" width="70" height="46" rx="8" fill="var(--cargo-soft)" stroke="var(--line)" stroke-width="2"/><text x="341" y="197" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &lt; i</text><rect x="382" y="168" width="70" height="46" rx="8" fill="var(--cargo-soft)" stroke="var(--line)" stroke-width="2"/><text x="417" y="197" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">j &lt; i</text><rect x="458" y="168" width="70" height="46" rx="8" fill="#d8ebfb" stroke="var(--line)" stroke-width="2"/><text x="493" y="197" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="500">=</text></svg><figcaption>Зелені клітинки (j більше за i) множимо, помаранчеві (j менше за i) рахуємо, діагональ пропускаємо.</figcaption></figure>
+<div class="code"><div class="code-bar"><span class="t">головний цикл</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">long</span> <span class="c-kw">long</span> dobutok = 1; <span class="c-cmt">// в int добуток може не поміститися</span>
+<span class="c-kw">int</span> kilkist = 0;
+<span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; n; ++i) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; n; ++j) {
+    <span class="c-kw">if</span> (j &gt; i) {
+      dobutok *= *(*(a + i) + j);
+    }
+    <span class="c-kw">if</span> (j &lt; i) {
+      kilkist++;
+    }
+  }
+}</code></pre></div>
+<p>Добуток починається з 1. Якщо почати з 0, він нулем і залишиться.</p><div class="note info"><span class="h">Чому числа від 1 до 9 і матриця до 6×6</span><p>Один нуль робить весь добуток нулем, тому заповнюємо без нього. У матриці 6×6 множимо 15 чисел, найбільший можливий добуток приблизно 206 трильйонів. Для <code class="inline">int</code> це забагато, тому тип <code class="inline">long long</code>.</p></div>
+<details><summary>Повний код: vp-4.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-16/vp-4.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 4. Дано квадратну матрицю A розмірності n×n. Використовуючи
+вказівники, обчислити добуток елементів, розташованих вище головної
+діагоналі, та кількість елементів, розташованих нижче неї.*/</span>
+
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;random&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> max_rows{6};
+<span class="c-kw">constexpr</span> <span class="c-kw">int</span> max_cols{6};
+mt19937 generator{random_device{}()};
+
+<span class="c-kw">int</span> vypadkove(<span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  uniform_int_distribution&lt;<span class="c-kw">int</span>&gt; rozpodil{vid, do_vkl};
+  <span class="c-kw">return</span> rozpodil(generator);
+}
+
+<span class="c-kw">void</span> zapovnyty(<span class="c-kw">int</span> a[][max_cols], <span class="c-kw">int</span> n, <span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; n; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; n; ++j) {
+      *(*(a + i) + j) = vypadkove(vid, do_vkl);
+    }
+  }
+}
+
+<span class="c-kw">void</span> drukuvaty(<span class="c-kw">const</span> <span class="c-kw">int</span> a[][max_cols], <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; n; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; n; ++j) {
+      cout &lt;&lt; *(*(a + i) + j) &lt;&lt; <span class="c-str">'\t'</span>;
+    }
+    cout &lt;&lt; <span class="c-str">'\n'</span>;
+  }
+  cout &lt;&lt; <span class="c-str">"("</span> &lt;&lt; n &lt;&lt; <span class="c-str">" x "</span> &lt;&lt; n &lt;&lt; <span class="c-str">")\n"</span>;
+}
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">int</span> n;
+  cout &lt;&lt; <span class="c-str">"Введіть розмір матриці n (від 2 до "</span> &lt;&lt; max_rows &lt;&lt; <span class="c-str">"): "</span>;
+  cin &gt;&gt; n;
+
+  <span class="c-kw">if</span> (n &lt; 2 || n &gt; max_rows) {
+    cout &lt;&lt; <span class="c-str">"Некоректний розмір матриці!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">int</span> a[max_rows][max_cols]{};
+  zapovnyty(a, n, 1, 9); <span class="c-cmt">// без нуля, бо тоді весь добуток буде 0</span>
+
+  cout &lt;&lt; <span class="c-str">"Матриця:\n"</span>;
+  drukuvaty(a, n);
+
+  <span class="c-kw">long</span> <span class="c-kw">long</span> dobutok = 1; <span class="c-cmt">// в int добуток може не поміститися</span>
+  <span class="c-kw">int</span> kilkist = 0;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; n; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; n; ++j) {
+      <span class="c-kw">if</span> (j &gt; i) {
+        dobutok *= *(*(a + i) + j);
+      }
+      <span class="c-kw">if</span> (j &lt; i) {
+        kilkist++;
+      }
+    }
+  }
+
+  cout &lt;&lt; <span class="c-str">"Добуток елементів вище головної діагоналі: "</span> &lt;&lt; dobutok &lt;&lt; <span class="c-str">'\n'</span>;
+  cout &lt;&lt; <span class="c-str">"Кількість елементів нижче головної діагоналі: "</span> &lt;&lt; kilkist &lt;&lt; <span class="c-str">'\n'</span>;
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Введіть розмір матриці n (від 2 до 6): 4
+Матриця:
+8	8	2	2	
+4	6	5	4	
+5	5	6	5	
+2	5	5	2	
+(4 x 4)
+Добуток елементів вище головної діагоналі: 3200
+Кількість елементів нижче головної діагоналі: 6</span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>Вище діагоналі стоять 8, 2, 2, 5, 4, 5. Добуток 3200. Нижче діагоналі 1 + 2 + 3 = 6 елементів.</p></div>
+</section>
+
+<section id="task-5">
+<div class="bay"><span class="bay-num">08</span><span class="bay-label">Задача 5 · динамічні масиви</span></div>
+<h2>Задача 5. Спільні елементи двох масивів</h2>
+<p class="lead-p">Є масиви A і B. У масив C треба записати числа, які є в обох, кожне по одному разу.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Написати допоміжну функцію</div><p><code class="inline">mistyt</code> перевіряє, чи є число в масиві. Вона знадобиться двічі.</p></li><li><div class="st-h">Вибрати розмір C</div><p>Спільних чисел не буде більше, ніж елементів в A. Тому для C досить n місць, а скільки зайнято насправді, рахує <code class="inline">k</code>.</p></li><li><div class="st-h">Перебрати A</div><p>Число підходить, якщо воно є в B і його ще немає в C. Друга перевірка прибирає повтори.</p></li><li><div class="st-h">Звільнити пам'ять</div><p>Три рази був <code class="inline">new</code>, отже три рази пишемо <code class="inline">delete[]</code>.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">функція пошуку</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">bool</span> mistyt(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n, <span class="c-kw">int</span> znachennya) {
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> <span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    <span class="c-kw">if</span> (*p == znachennya) {
+      <span class="c-kw">return</span> <span class="c-kw">true</span>;
+    }
+  }
+  <span class="c-kw">return</span> <span class="c-kw">false</span>;
+}</code></pre></div>
+<div class="code"><div class="code-bar"><span class="t">заповнюємо C</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> *c = <span class="c-kw">new</span> <span class="c-kw">int</span>[n];
+<span class="c-kw">int</span> k = 0;
+<span class="c-kw">for</span> (<span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+  <span class="c-cmt">// є в B і ще не записаний в C</span>
+  <span class="c-kw">if</span> (mistyt(b, m, *p) &amp;&amp; !mistyt(c, k, *p)) {
+    *(c + k) = *p;
+    k++;
+  }
+}</code></pre></div>
+<div class="note info"><span class="h">Чому mistyt(c, k, *p)</span><p>Передаємо k, бо в C заповнені лише перші k місць. Далі лежить сміття, і порівнювати з ним не можна.</p></div>
+<details><summary>Повний код: vp-5.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-16/vp-5.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 5. Дано два динамічні масиви цілих чисел A та B. Заповнити їх
+випадковими значеннями в діапазоні від -20 до 20. Створити третій масив C, до
+якого записати лише ті елементи з A і B, які є спільними для обох масивів (без
+повторів). Після обчислень вивільнити динамічну пам'ять.*/</span>
+
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;random&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+mt19937 generator{random_device{}()};
+
+<span class="c-kw">int</span> vypadkove(<span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  uniform_int_distribution&lt;<span class="c-kw">int</span>&gt; rozpodil{vid, do_vkl};
+  <span class="c-kw">return</span> rozpodil(generator);
+}
+
+<span class="c-kw">void</span> zapovnyty_masyv(<span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    *p = vypadkove(-20, 20);
+  }
+}
+
+<span class="c-kw">void</span> drukuvaty_masyv(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> <span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    cout &lt;&lt; *p &lt;&lt; <span class="c-str">' '</span>;
+  }
+  cout &lt;&lt; <span class="c-str">'\n'</span>;
+}
+
+<span class="c-kw">bool</span> mistyt(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n, <span class="c-kw">int</span> znachennya) {
+  <span class="c-kw">for</span> (<span class="c-kw">const</span> <span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    <span class="c-kw">if</span> (*p == znachennya) {
+      <span class="c-kw">return</span> <span class="c-kw">true</span>;
+    }
+  }
+  <span class="c-kw">return</span> <span class="c-kw">false</span>;
+}
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">int</span> n, m;
+  cout &lt;&lt; <span class="c-str">"Розмір масиву A: "</span>;
+  cin &gt;&gt; n;
+  cout &lt;&lt; <span class="c-str">"Розмір масиву B: "</span>;
+  cin &gt;&gt; m;
+  <span class="c-kw">if</span> (n &lt; 1 || m &lt; 1) {
+    cout &lt;&lt; <span class="c-str">"Некоректний розмір масиву!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">int</span> *a = <span class="c-kw">new</span> <span class="c-kw">int</span>[n];
+  <span class="c-kw">int</span> *b = <span class="c-kw">new</span> <span class="c-kw">int</span>[m];
+  zapovnyty_masyv(a, n);
+  zapovnyty_masyv(b, m);
+
+  cout &lt;&lt; <span class="c-str">"Масив A: "</span>;
+  drukuvaty_masyv(a, n);
+  cout &lt;&lt; <span class="c-str">"Масив B: "</span>;
+  drukuvaty_masyv(b, m);
+
+  <span class="c-cmt">// спільних елементів не може бути більше, ніж елементів в A</span>
+  <span class="c-kw">int</span> *c = <span class="c-kw">new</span> <span class="c-kw">int</span>[n];
+  <span class="c-kw">int</span> k = 0;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> *p = a; p &lt; a + n; ++p) {
+    <span class="c-cmt">// є в B і ще не записаний в C</span>
+    <span class="c-kw">if</span> (mistyt(b, m, *p) &amp;&amp; !mistyt(c, k, *p)) {
+      *(c + k) = *p;
+      k++;
+    }
+  }
+
+  <span class="c-kw">if</span> (k == 0) {
+    cout &lt;&lt; <span class="c-str">"Спільних елементів немає\n"</span>;
+  } <span class="c-kw">else</span> {
+    cout &lt;&lt; <span class="c-str">"Масив C: "</span>;
+    drukuvaty_masyv(c, k);
+  }
+
+  <span class="c-kw">delete</span>[] a;
+  <span class="c-kw">delete</span>[] b;
+  <span class="c-kw">delete</span>[] c;
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Розмір масиву A: 10
+Розмір масиву B: 12
+Масив A: -1 0 -3 -8 20 19 -8 -16 15 20 
+Масив B: -16 13 -8 8 1 16 -12 13 -14 -1 -2 16 
+Масив C: -1 -8 -16 </span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>Число -8 в A трапляється двічі, а в C воно одне. Число 20 теж двічі в A, але в B його немає, тому в C воно не потрапило.</p></div>
+</section>
+
+<section id="task-6">
+<div class="bay"><span class="bay-num">09</span><span class="bay-label">Задача 6 · динамічна матриця</span></div>
+<h2>Задача 6. Видалити рядок з найменшою сумою</h2>
+<p class="lead-p">Матриця створюється динамічно, а окрема функція знаходить рядок з найменшою сумою і прибирає його.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Створити матрицю</div><p>Спочатку масив вказівників <code class="inline">new int *[rows]</code>, потім у циклі кожен рядок <code class="inline">new int[cols]</code>.</p></li><li><div class="st-h">Знайти рядок</div><p>Функція <code class="inline">suma_ryadka</code> рахує суму одного рядка. Порівнюємо суми і запам'ятовуємо номер найменшої в <code class="inline">min_i</code>.</p></li><li><div class="st-h">Видалити</div><p>Звільняємо пам'ять цього рядка, а вказівники, що стоять нижче, зсуваємо на одне місце вгору. Самі числа копіювати не треба.</p></li><li><div class="st-h">Зменшити кількість рядків</div><p><code class="inline">rows</code> передано через <code class="inline">&amp;</code>, тому <code class="inline">rows--</code> змінить його і в main.</p></li></ol>
+<div class="code"><div class="code-bar"><span class="t">функція видалення</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">void</span> vydalyty_ryadok(<span class="c-kw">int</span> **a, <span class="c-kw">int</span> &amp;rows, <span class="c-kw">int</span> cols) {
+  <span class="c-kw">int</span> min_i{0};
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{1}; i &lt; rows; ++i) {
+    <span class="c-kw">if</span> (suma_ryadka(a, i, cols) &lt; suma_ryadka(a, min_i, cols)) {
+      min_i = i;
+    }
+  }
+  cout &lt;&lt; <span class="c-str">"Видаляємо рядок "</span> &lt;&lt; min_i + 1 &lt;&lt; <span class="c-str">" (сума "</span>
+       &lt;&lt; suma_ryadka(a, min_i, cols) &lt;&lt; <span class="c-str">")\n"</span>;
+
+  <span class="c-kw">delete</span>[] a[min_i];
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = min_i; i &lt; rows - 1; ++i) {
+    a[i] = a[i + 1];
+  }
+  rows--;
+}</code></pre></div>
+<h4>Звільнення в кінці</h4><div class="code"><div class="code-bar"><span class="t">звільнити рядки, потім масив вказівників</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+  <span class="c-kw">delete</span>[] a[i];
+}
+<span class="c-kw">delete</span>[] a;</code></pre></div>
+<div class="note warn"><span class="h">Порядок важливий</span><p>Якщо спершу зробити <code class="inline">delete[] a</code>, адреси рядків зникнуть і звільнити їх уже не вийде. Видалений рядок звільнено всередині функції, тому цикл у main іде до нового, меншого rows.</p></div>
+<details><summary>Повний код: vp-6.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-16/vp-6.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 6. Дано динамічну цілочислову матрицю A(n×m). Заповнити її
+випадковими числами. Створити функцію, що видаляє рядок із найменшою
+сумою елементів. Вивести початкову і змінену матриці на екран. Вивільнити
+динамічну пам'ять після завершення програми.*/</span>
+
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;random&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+mt19937 generator{random_device{}()};
+
+<span class="c-kw">int</span> vypadkove(<span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  uniform_int_distribution&lt;<span class="c-kw">int</span>&gt; rozpodil{vid, do_vkl};
+  <span class="c-kw">return</span> rozpodil(generator);
+}
+
+<span class="c-kw">void</span> zapovnyty(<span class="c-kw">int</span> **a, <span class="c-kw">int</span> rows, <span class="c-kw">int</span> cols, <span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; cols; ++j) {
+      *(*(a + i) + j) = vypadkove(vid, do_vkl);
+    }
+  }
+}
+
+<span class="c-kw">void</span> drukuvaty(<span class="c-kw">int</span> **a, <span class="c-kw">int</span> rows, <span class="c-kw">int</span> cols) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+    <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; cols; ++j) {
+      cout &lt;&lt; *(*(a + i) + j) &lt;&lt; <span class="c-str">'\t'</span>;
+    }
+    cout &lt;&lt; <span class="c-str">'\n'</span>;
+  }
+  cout &lt;&lt; <span class="c-str">"("</span> &lt;&lt; rows &lt;&lt; <span class="c-str">" x "</span> &lt;&lt; cols &lt;&lt; <span class="c-str">")\n"</span>;
+}
+
+<span class="c-kw">int</span> suma_ryadka(<span class="c-kw">int</span> **a, <span class="c-kw">int</span> i, <span class="c-kw">int</span> cols) {
+  <span class="c-kw">int</span> suma{0};
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> j{0}; j &lt; cols; ++j) {
+    suma += *(*(a + i) + j);
+  }
+  <span class="c-kw">return</span> suma;
+}
+
+<span class="c-cmt">// rows передаємо через &amp;, бо після видалення рядків стане на 1 менше</span>
+<span class="c-kw">void</span> vydalyty_ryadok(<span class="c-kw">int</span> **a, <span class="c-kw">int</span> &amp;rows, <span class="c-kw">int</span> cols) {
+  <span class="c-kw">int</span> min_i{0};
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{1}; i &lt; rows; ++i) {
+    <span class="c-kw">if</span> (suma_ryadka(a, i, cols) &lt; suma_ryadka(a, min_i, cols)) {
+      min_i = i;
+    }
+  }
+  cout &lt;&lt; <span class="c-str">"Видаляємо рядок "</span> &lt;&lt; min_i + 1 &lt;&lt; <span class="c-str">" (сума "</span>
+       &lt;&lt; suma_ryadka(a, min_i, cols) &lt;&lt; <span class="c-str">")\n"</span>;
+
+  <span class="c-kw">delete</span>[] a[min_i];
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = min_i; i &lt; rows - 1; ++i) {
+    a[i] = a[i + 1];
+  }
+  rows--;
+}
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">int</span> rows, cols;
+  cout &lt;&lt; <span class="c-str">"Введіть кількість рядків n: "</span>;
+  cin &gt;&gt; rows;
+  cout &lt;&lt; <span class="c-str">"Введіть кількість стовпців m: "</span>;
+  cin &gt;&gt; cols;
+
+  <span class="c-kw">if</span> (rows &lt; 1 || cols &lt; 1) {
+    cout &lt;&lt; <span class="c-str">"Некоректний розмір матриці!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">int</span> **a = <span class="c-kw">new</span> <span class="c-kw">int</span> *[rows];
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+    a[i] = <span class="c-kw">new</span> <span class="c-kw">int</span>[cols];
+  }
+  zapovnyty(a, rows, cols, -20, 20);
+
+  cout &lt;&lt; <span class="c-str">"Початкова матриця:\n"</span>;
+  drukuvaty(a, rows, cols);
+
+  vydalyty_ryadok(a, rows, cols);
+
+  cout &lt;&lt; <span class="c-str">"Змінена матриця:\n"</span>;
+  drukuvaty(a, rows, cols);
+
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i{0}; i &lt; rows; ++i) {
+    <span class="c-kw">delete</span>[] a[i];
+  }
+  <span class="c-kw">delete</span>[] a;
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Введіть кількість рядків n: 4
+Введіть кількість стовпців m: 3
+Початкова матриця:
+16	9	-19	
+1	6	14	
+-6	-8	-4	
+10	-8	-17	
+(4 x 3)
+Видаляємо рядок 3 (сума -18)
+Змінена матриця:
+16	9	-19	
+1	6	14	
+10	-8	-17	
+(3 x 3)</span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>Суми рядків: 6, 21, -18, -15. Найменша в третього рядка, він і зник.</p></div>
+</section>
+
+<section id="cheat">
+<div class="bay"><span class="bay-num">10</span><span class="bay-label">Довідник</span></div>
+<h2>Шпаргалка</h2>
+<p class="lead-p">Записи, які повторюються в задачах цієї лабораторної.</p>
+<table class="tbl"><tr><th>Що зробити</th><th>Як</th></tr><tr><td>Пройти весь масив</td><td><code class="wrap">for (int *p = a; p &lt; a + n; ++p)</code></td></tr><tr><td>Пройти через один</td><td><code class="wrap">for (float *p = a; p &lt; a + n; p += 2)</code></td></tr><tr><td>Сусід зліва</td><td><code class="wrap">*(p - 1)</code></td></tr><tr><td>Індекс елемента</td><td><code class="wrap">p - a</code></td></tr><tr><td>Елемент матриці</td><td><code class="wrap">*(*(a + i) + j)</code></td></tr><tr><td>Динамічний масив</td><td><code class="wrap">int *a = new int[n];</code></td></tr><tr><td>Звільнити масив</td><td><code class="wrap">delete[] a;</code></td></tr><tr><td>Динамічна матриця</td><td><code class="wrap">int **a = new int *[rows];</code> і в циклі <code class="wrap">a[i] = new int[cols];</code></td></tr><tr><td>Вище головної діагоналі</td><td><code class="wrap">j &gt; i</code></td></tr><tr><td>Нижче головної діагоналі</td><td><code class="wrap">j &lt; i</code></td></tr></table>
+</section>
+
+<section id="trouble">
+<div class="bay"><span class="bay-num">11</span><span class="bay-label">Довідник · помилки</span></div>
+<h2>Типові помилки</h2>
+<p class="lead-p">Скрипт run збирає програму з перевіркою пам'яті. Якщо щось не так, шукай у звіті рядок з назвою свого файлу і номером.</p>
+<details><summary>heap-buffer-overflow або stack-buffer-overflow</summary><div class="body"><p><strong>Причина:</strong> вказівник вийшов за межі масиву. Найчастіше в циклі стоїть <code class="inline">p &lt;= a + n</code>.</p><p><strong>Що зробити:</strong> Умова має бути <code class="inline">p &lt; a + n</code>: адреса a + n уже за останнім елементом.</p></div></details>
+<details><summary>attempting double-free</summary><div class="body"><p><strong>Причина:</strong> ту саму пам'ять звільнили двічі.</p><p><strong>Що зробити:</strong> Порахуй, щоб на кожен <code class="inline">new</code> був рівно один <code class="inline">delete[]</code>. У задачі 6 видалений рядок звільняється у функції, у main його вже немає.</p></div></details>
+<details><summary>heap-use-after-free</summary><div class="body"><p><strong>Причина:</strong> до масиву звернулися після <code class="inline">delete[]</code>.</p><p><strong>Що зробити:</strong> Перенеси звільнення пам'яті в самий кінець main, після всіх виводів.</p></div></details>
+<details><summary>Добуток у задачі 4 завжди 0</summary><div class="body"><p><strong>Причина:</strong> змінна починається з 0 або в матрицю потрапив нуль.</p><p><strong>Що зробити:</strong> Постав <code class="inline">dobutok = 1</code> і заповнюй матрицю числами від 1.</p></div></details>
+</section>
+
+<footer><p><b>Лабораторна 16</b> · Алгоритми та програмування · грудень 2026.</p><p>Код у методичці той самий, що у файлах <code class="inline">.cpp</code> поруч.</p></footer>
+</div></main></div>
+<script>
+// --- copy buttons ---
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var pre = btn.closest('.code').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText.trim()).then(function(){
+      var old = btn.textContent;
+      btn.textContent = '✓ Скопійовано';
+      btn.classList.add('done');
+      setTimeout(function(){ btn.textContent = old; btn.classList.remove('done'); }, 1600);
+    });
+  });
+});
+// --- tabs ---
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var key = btn.getAttribute('data-tab');
+    var tabs = btn.closest('.tabs');
+    tabs.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b===btn); });
+    var panel = tabs.nextElementSibling;
+    while(panel && panel.classList.contains('tab-panel')){
+      panel.classList.toggle('active', panel.getAttribute('data-panel')===key);
+      panel = panel.nextElementSibling;
+    }
+  });
+});
+// --- scrollspy TOC ---
+var links = Array.from(document.querySelectorAll('.toc a'));
+var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+function spy(){
+  var pos = window.scrollY + 120;
+  var current = sections[0];
+  sections.forEach(function(s){ if(s.offsetTop <= pos) current = s; });
+  links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#'+ (current && current.id)); });
+}
+window.addEventListener('scroll', spy, {passive:true});
+spy();
+// --- mobile nav toggle ---
+var toc = document.getElementById('toc');
+var toggle = document.getElementById('navtoggle');
+toggle.addEventListener('click', function(){ toc.classList.toggle('open'); });
+document.querySelectorAll('.toc a').forEach(function(a){
+  a.addEventListener('click', function(){ if(window.innerWidth <= 980) toc.classList.remove('open'); });
+});
+</script>
+</body>
+</html>

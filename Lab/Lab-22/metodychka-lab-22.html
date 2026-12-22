@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабораторна 22: багатофайлові проєкти та простори імен</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* тема: синій C++ */
+  --sea:#00599C;        /* головний колір бренду: посилання, активний пункт змісту, номери кроків */
+  --sea-soft:#e6f1fa;   /* дуже світлий відтінок --sea: тло чипів і виноски .key */
+  --sea-ink:#004a82;    /* темний відтінок --sea для тексту на --sea-soft (контраст від 4.5:1) */
+  --sea-line:#c0dbf0;   /* рамка до --sea-soft */
+  --violet:#5b6cc9;     /* другий акцент бренду: виноски .info */
+  --violet-soft:#eceefb;
+  --violet-ink:#3a489c;
+  --violet-line:#d0d6f4;
+  --ink:#0b2238;        /* основний текст, шапки таблиць, плашка номера розділу */
+  --ink-2:#28435e;      /* лід, підзаголовки h4 */
+  --paper:#f1f5f9;      /* тло сторінки з легким відтінком бренду */
+  --card:#ffffff;
+  --line:#d5e0ea;
+  --line-2:#e5ecf3;
+  --muted:#566b80;
+  --toc-1:#0b2238;      /* градієнт панелі змісту: згори */
+  --toc-2:#0d3a61;      /* і знизу */
+  --toc-text:#bfd0e0;
+  --toc-dim:#7d95ac;
+  --toc-on-active:#d8ebfb;
+  --code-bg:#0b1c2e;
+  --code-fg:#e6edf3;
+  --code-line:#1d3750;
+  --code-bar:#122a42;
+  --inline-bg:#e4edf5;  /* тло коду в рядку */
+  --inline-fg:#0d3f6b;
+  --inline-line:#cbdae8;
+  --row-alt:#f7fafc;    /* парні рядки таблиць */
+  /* ===== СТАЛЕ: однакове в усіх методичках, не змінювати ===== */
+  --teal:#0fa3a3; --cargo:#E8853B; --cargo-soft:#fdeede;
+  --green:#1f9d6b; --green-soft:#e3f5ec; --red:#cf3b4b;
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --maxw:880px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--font-body); font-size:16.5px; line-height:1.72; -webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ---------- Layout ---------- */
+.shell{display:flex; gap:0; max-width:1320px; margin:0 auto; align-items:flex-start}
+.toc{position:sticky; top:0; width:288px; flex:0 0 288px; height:100vh; overflow-y:auto; padding:30px 22px 60px; border-right:1px solid var(--line); background:linear-gradient(180deg,var(--toc-1),var(--toc-2))}
+.toc-brand{display:flex; align-items:center; gap:11px; margin-bottom:26px}
+.toc-brand svg{flex:0 0 auto}
+.toc-brand b{font-family:var(--font-display); color:#fff; font-size:17px; letter-spacing:.2px; line-height:1.2}
+.toc-brand span{display:block; font-size:11.5px; color:var(--toc-dim); font-weight:500; letter-spacing:.5px; text-transform:uppercase; margin-top:2px}
+.toc a{display:block; color:var(--toc-text); text-decoration:none; font-size:13.4px; padding:6px 11px; border-radius:7px; line-height:1.35; transition:background .15s,color .15s}
+.toc a .n{color:var(--toc-dim); font-family:var(--font-mono); font-size:11.5px; margin-right:8px}
+.toc a:hover{background:rgba(255,255,255,.06); color:#fff}
+.toc a.active{background:var(--sea); color:#fff}
+.toc a.active .n{color:var(--toc-on-active)}
+.toc .grp{font-family:var(--font-display); font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--toc-dim); margin:22px 0 7px 11px}
+main{flex:1 1 auto; min-width:0; padding:0 clamp(20px,5vw,72px)}
+.wrap{max-width:var(--maxw); margin:0 auto}
+
+/* ---------- Hero ---------- */
+.hero{position:relative; padding:72px 0 46px; border-bottom:1px solid var(--line)}
+.hero .kicker{font-family:var(--font-mono); font-size:12.5px; letter-spacing:2px; text-transform:uppercase; color:var(--sea); margin-bottom:18px}
+.hero h1{font-family:var(--font-display); font-weight:700; font-size:clamp(34px,5.4vw,54px); line-height:1.05; letter-spacing:-1px; margin:0 0 20px}
+.hero h1 em{font-style:normal; color:var(--sea)}
+.hero .lead{font-size:18.5px; color:var(--ink-2); max-width:660px; margin:0 0 26px}
+.hero-art{margin:26px 0 6px}
+.hero-meta{display:flex; flex-wrap:wrap; gap:10px; margin-top:28px}
+.chip{font-size:13px; font-weight:600; padding:7px 14px; border-radius:999px; background:var(--sea-soft); color:var(--sea-ink); border:1px solid var(--sea-line)}
+.chip.alt{background:var(--cargo-soft); color:#b5641d; border-color:#f3d4b4}
+.chip.alt2{background:var(--green-soft); color:#147a51; border-color:#bfe6d3}
+.chip.alt3{background:var(--violet-soft); color:var(--violet-ink); border-color:var(--violet-line)}
+
+/* ---------- Sections ---------- */
+section{padding:54px 0; border-bottom:1px solid var(--line); scroll-margin-top:18px}
+.bay{display:flex; align-items:center; gap:13px; margin-bottom:8px}
+.bay-num{font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:1px; color:#fff; background:var(--ink); padding:4px 10px; border-radius:6px}
+.bay-label{font-family:var(--font-mono); font-size:11.5px; letter-spacing:2px; text-transform:uppercase; color:var(--muted)}
+h2{font-family:var(--font-display); font-weight:700; font-size:clamp(26px,3.8vw,36px); line-height:1.12; letter-spacing:-.5px; margin:0 0 18px}
+h3{font-family:var(--font-display); font-weight:600; font-size:21px; margin:36px 0 12px; color:var(--ink)}
+h4{font-family:var(--font-display); font-weight:600; font-size:16.5px; margin:24px 0 8px; color:var(--ink-2)}
+p{margin:0 0 16px}
+a{color:var(--sea)}
+strong{font-weight:600; color:var(--ink)}
+ul,ol{margin:0 0 16px; padding-left:22px}
+li{margin:0 0 9px}
+.lead-p{font-size:18px; color:var(--ink-2)}
+.ui{font-weight:600; color:var(--ink)}
+
+/* ---------- Code ---------- */
+.code{position:relative; background:var(--code-bg); color:var(--code-fg); border-radius:12px; margin:0 0 20px; overflow:hidden; border:1px solid var(--code-line)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:9px 14px; background:var(--code-bar); border-bottom:1px solid var(--code-line)}
+.code-bar .t{font-family:var(--font-mono); font-size:11.5px; color:var(--toc-text); letter-spacing:.3px}
+.code-bar .dots{display:flex; gap:6px}
+.code-bar .dots i{width:11px; height:11px; border-radius:50%; display:block}
+.code-bar .dots i:nth-child(1){background:#ff5f57}
+.code-bar .dots i:nth-child(2){background:#febc2e}
+.code-bar .dots i:nth-child(3){background:#28c840}
+.copy{font-family:var(--font-body); font-size:12px; font-weight:600; color:var(--toc-text); background:rgba(255,255,255,.07); border:1px solid var(--code-line); border-radius:6px; padding:4px 11px; cursor:pointer; transition:background .15s,color .15s}
+.copy:hover{background:var(--sea); color:#fff; border-color:var(--sea)}
+.copy.done{background:var(--green); color:#fff; border-color:var(--green)}
+pre{margin:0; padding:16px 16px; overflow-x:auto; font-family:var(--font-mono); font-size:13.5px; line-height:1.65; white-space:pre}
+pre code{font-family:inherit}
+.c-cmt{color:#8a8db8}
+.c-flag{color:#8fd3ff}
+.c-str{color:#9ee493}
+.c-kw{color:#ff9b6b}
+.c-out{color:#9fa3c9}
+.c-ex{color:#ffcf6b}
+code.inline{font-family:var(--font-mono); font-size:.9em; background:var(--inline-bg); color:var(--inline-fg); padding:2px 6px; border-radius:5px; border:1px solid var(--inline-line)}
+
+/* ---------- Callouts ---------- */
+.note{border-radius:11px; padding:15px 18px 15px 17px; margin:0 0 20px; border:1px solid; border-left-width:4px; font-size:15px}
+.note .h{font-weight:700; font-family:var(--font-display); display:block; margin-bottom:3px; font-size:14.5px}
+.note.info{background:var(--violet-soft); border-color:var(--violet-line); border-left-color:var(--violet)}
+.note.info .h{color:var(--violet-ink)}
+.note.warn{background:var(--cargo-soft); border-color:#f3d4b4; border-left-color:var(--cargo)}
+.note.warn .h{color:#b5641d}
+.note.tip{background:var(--green-soft); border-color:#bfe6d3; border-left-color:var(--green)}
+.note.tip .h{color:#147a51}
+.note.key{background:var(--sea-soft); border-color:var(--sea-line); border-left-color:var(--sea)}
+.note.key .h{color:var(--sea-ink)}
+.note p:last-child{margin-bottom:0}
+.note ul{margin-bottom:0}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex; gap:8px; margin:0 0 18px; flex-wrap:wrap}
+.tab-btn{font-family:var(--font-display); font-weight:600; font-size:14.5px; cursor:pointer; padding:10px 18px; border-radius:10px; border:1.5px solid var(--line); background:var(--card); color:var(--muted); display:flex; align-items:center; gap:9px; transition:.15s}
+.tab-btn:hover{border-color:var(--sea); color:var(--sea)}
+.tab-btn.active{background:var(--ink); color:#fff; border-color:var(--ink)}
+.tab-panel{display:none; animation:fade .25s ease}
+.tab-panel.active{display:block}
+.tab-panel .print-h{display:none}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- Steps ---------- */
+.steps{counter-reset:step; list-style:none; padding:0; margin:24px 0}
+.steps>li{position:relative; padding:0 0 26px 56px; margin:0}
+.steps>li:before{counter-increment:step; content:counter(step); position:absolute; left:0; top:-2px; width:38px; height:38px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:17px; display:flex; align-items:center; justify-content:center}
+.steps>li:after{content:""; position:absolute; left:18px; top:38px; bottom:6px; width:2px; background:var(--line)}
+.steps>li:last-child:after{display:none}
+.steps>li .st-h{font-family:var(--font-display); font-weight:600; font-size:17px; margin:6px 0 6px}
+.steps>li p:last-child{margin-bottom:0}
+
+/* ---------- Cards ---------- */
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 0 20px}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin:0 0 20px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:13px; padding:18px 20px}
+.card h4{margin-top:0}
+.card p:last-child{margin-bottom:0}
+.card.pain{border-left:4px solid var(--red)}
+.card.gain{border-left:4px solid var(--green)}
+.card .ic{font-size:22px; margin-bottom:6px; display:block}
+
+/* ---------- Figures & screenshots ---------- */
+figure{margin:24px 0; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 18px 12px; text-align:center}
+figure svg{max-width:100%; height:auto}
+figcaption{font-size:13.5px; color:var(--muted); margin-top:12px; font-style:italic; text-align:left}
+figure.shot{padding:10px 10px 10px}
+figure.shot img{display:block; width:100%; height:auto; border-radius:9px; border:1px solid var(--line)}
+figure.shot figcaption{padding:0 6px}
+.shot-wrap{position:relative; display:block}
+.mark{position:absolute; width:26px; height:26px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.35); border:2px solid #fff; transform:translate(-50%,-50%)}
+.marks{counter-reset:m; list-style:none; padding:0; margin:0 0 16px; display:grid; grid-template-columns:1fr 1fr; gap:6px 18px}
+.marks li{position:relative; padding-left:34px; margin:0 0 4px; font-size:15px}
+.marks li:before{counter-increment:m; content:counter(m); position:absolute; left:0; top:2px; width:24px; height:24px; border-radius:50%; background:var(--sea); color:#fff; font-family:var(--font-display); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center}
+
+/* ---------- Table ---------- */
+.tbl{width:100%; border-collapse:collapse; margin:0 0 20px; font-size:14.5px; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.tbl th{background:var(--ink); color:#fff; font-family:var(--font-display); font-weight:600; text-align:left; padding:11px 14px; font-size:13.5px}
+.tbl td{padding:10px 14px; border-top:1px solid var(--line-2); vertical-align:top}
+.tbl td code{font-family:var(--font-mono); font-size:12.8px; background:var(--inline-bg); padding:2px 6px; border-radius:5px; color:var(--inline-fg); white-space:nowrap}
+.tbl td code.wrap{white-space:normal}
+.tbl tr:nth-child(even) td{background:var(--row-alt)}
+
+/* ---------- Details ---------- */
+details{background:var(--card); border:1px solid var(--line); border-radius:11px; margin:0 0 12px; overflow:hidden}
+summary{cursor:pointer; padding:14px 18px; font-family:var(--font-display); font-weight:600; font-size:15.5px; list-style:none; display:flex; align-items:center; gap:10px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸"; color:var(--sea); transition:transform .2s; display:inline-block}
+details[open] summary:before{transform:rotate(90deg)}
+details .body{padding:0 18px 16px; border-top:1px solid var(--line-2)}
+details .body p:first-child{margin-top:14px}
+details .body .code{margin-top:12px}
+
+/* ---------- Misc ---------- */
+.divider-deco{display:flex; align-items:center; gap:14px; margin:40px 0; color:var(--muted)}
+.divider-deco:before,.divider-deco:after{content:""; flex:1; height:1px; background:var(--line)}
+.kbd{font-family:var(--font-mono); font-size:12px; background:#fff; border:1px solid var(--inline-line); border-bottom-width:2px; border-radius:5px; padding:1px 7px; color:var(--ink); white-space:nowrap}
+.anatomy{font-family:var(--font-mono); font-size:13.5px; background:var(--code-bg); color:var(--code-fg); border-radius:10px; padding:18px; margin:0 0 8px; overflow-x:auto; white-space:pre; line-height:1.6}
+.anatomy .lbl{color:var(--cargo)}
+.anatomy .hl{color:#8fd3ff}
+.src{font-size:13.5px; color:var(--muted); margin:-6px 0 18px}
+.src a{color:var(--muted)}
+footer{padding:46px 0 70px; color:var(--muted); font-size:14px}
+footer b{color:var(--ink); font-family:var(--font-display)}
+
+/* mobile nav */
+.navtoggle{display:none}
+@media (max-width:980px){
+  .toc{position:fixed; left:0; top:0; z-index:50; transform:translateX(-105%); transition:transform .25s; box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .toc.open{transform:none}
+  .navtoggle{display:flex; position:fixed; top:14px; left:14px; z-index:60; align-items:center; gap:8px; background:var(--ink); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-family:var(--font-display); font-weight:600; font-size:14px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  main{padding-top:8px}
+  .hero{padding-top:60px}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .grid2,.grid3,.marks{grid-template-columns:1fr}
+  pre{font-size:12.5px}
+  .hero h1{font-size:32px}
+}
+
+/* ---------- Print (PDF) ---------- */
+@media print{
+  @page{size:A4}
+  html,body{background:#fff; font-size:12.4px; line-height:1.55}
+  .toc,.navtoggle,.copy{display:none !important}
+  .shell{display:block; max-width:none}
+  main{padding:0}
+  .wrap{max-width:none}
+  .hero{padding:10px 0 22px}
+  .hero h1{font-size:34px}
+  .hero .lead{font-size:14px}
+  section{padding:18px 0; break-inside:auto}
+  .bay{break-after:avoid; break-inside:avoid}
+  footer{break-inside:avoid; padding:12px 0 0; font-size:11px}
+  footer p{margin:0 0 6px}
+  h2{font-size:24px; break-after:avoid; break-before:avoid}
+  h3{font-size:16.5px; margin-top:20px; break-after:avoid}
+  h4{font-size:13.5px; margin-top:14px; break-after:avoid}
+  .code,.card,figure,.note,.anatomy,details,.tbl tr{break-inside:avoid}
+  .steps>li .st-h{break-after:avoid}
+  .mark{box-shadow:none}
+  details{margin:0 0 8px}
+  details .body{padding:0 14px 10px}
+  details .body p{margin:6px 0}
+  summary{padding:9px 14px}
+  .tbl{break-inside:auto}
+  pre{font-size:10.8px; white-space:pre-wrap; word-break:break-word}
+  .anatomy{font-size:10.4px; white-space:pre-wrap; word-break:break-word; overflow:visible}
+  .tab-panel{display:block !important; animation:none}
+  .tab-panel .print-h{display:block; font-family:var(--font-display); font-weight:700; font-size:15px; margin:10px 0 8px; color:var(--ink)}
+  .tabs{display:none}
+  .tab-panel + .tab-panel{margin-top:14px; padding-top:10px; border-top:1px dashed var(--line)}
+  details{break-inside:avoid}
+  summary:before{content:"▾"}
+  figure.shot img{max-height:92mm; width:auto; max-width:100%; margin:0 auto}
+  figure{margin:14px 0; padding:14px 12px 8px}
+  figure.shot{padding:8px}
+  .grid2{gap:10px}
+  .card{padding:12px 14px}
+  .note{padding:10px 14px 10px 13px; font-size:12px}
+  a{text-decoration:none; color:var(--ink)}
+  .src a{color:var(--muted)}
+}
+</style>
+</head>
+<body>
+<button class="navtoggle" id="navtoggle" aria-label="Меню">☰ Зміст</button>
+<div class="shell">
+<nav class="toc" id="toc">
+<div class="toc-brand"><svg width="38" height="38" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="var(--sea)"/><path d="M19 12.5a8 8 0 1 0 0 13" stroke="#fff" stroke-width="3.6"/><path d="M21 19h6M24 16v6M29 19h6M32 16v6" stroke="#fff" stroke-width="2"/></svg><div><b>Лабораторна 22</b><span>Методичка · C++</span></div></div>
+<a href="#start"><span class="n">00</span>Як читати</a>
+<div class="grp">Теорія</div>
+<a href="#files"><span class="n">01</span>Навіщо кілька файлів</a>
+<a href="#names"><span class="n">02</span>Простори імен</a>
+<div class="grp">Практика</div>
+<a href="#run"><span class="n">03</span>Як запустити</a>
+<div class="grp">Задачі</div>
+<a href="#task-1"><span class="n">04</span>Проєкт array_utils</a>
+<a href="#task-2"><span class="n">05</span>Rectangle і Triangle</a>
+<div class="grp">Довідник</div>
+<a href="#cheat"><span class="n">06</span>Шпаргалка</a>
+<a href="#trouble"><span class="n">07</span>Типові помилки</a>
+</nav>
+<main><div class="wrap">
+<header class="hero" id="top"><div class="kicker">Лабораторна робота 22 · варіант 1</div><h1>Багатофайлові проєкти <em>та простори імен</em></h1><p class="lead">Розбір двох задач: проєкт з трьох файлів для роботи з масивом і площі фігур у двох просторах імен. До кожної є міркування, код і справжній вивід.</p>
+<div class="hero-art"><svg width="100%" viewBox="0 0 820 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Файл array_utils.h підключено в main.cpp і array_utils.cpp, з них виходить програма"><rect width="820" height="230" rx="16" fill="var(--ink)"/><rect x="315" y="24" width="190" height="62" rx="10" fill="var(--cargo)" stroke="#fff" stroke-width="2"/><text x="410.0" y="62" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">array_utils.h</text><rect x="60" y="134" width="190" height="62" rx="10" fill="#fff" stroke="#fff" stroke-width="2"/><text x="155.0" y="172" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="700">main.cpp</text><rect x="570" y="134" width="190" height="62" rx="10" fill="#fff" stroke="#fff" stroke-width="2"/><text x="665.0" y="172" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="var(--ink)" text-anchor="middle" font-weight="700">array_utils.cpp</text><rect x="335" y="134" width="150" height="62" rx="10" fill="var(--sea)" stroke="#fff" stroke-width="2"/><text x="410.0" y="172" font-family="JetBrains Mono, Menlo, monospace" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">програма</text><line x1="330" y1="90" x2="195.8" y2="128.4" stroke="var(--cargo)" stroke-width="3"/><polygon points="190,130 200.8,131.9 198.2,122.7" fill="var(--cargo)"/><line x1="490" y1="90" x2="624.2" y2="128.4" stroke="var(--cargo)" stroke-width="3"/><polygon points="630,130 621.8,122.7 619.2,131.9" fill="var(--cargo)"/><line x1="254" y1="165" x2="325.0" y2="165.0" stroke="#bfd0e0" stroke-width="3"/><polygon points="331,165 321.1,160.2 321.1,169.8" fill="#bfd0e0"/><line x1="566" y1="165" x2="495.0" y2="165.0" stroke="#bfd0e0" stroke-width="3"/><polygon points="489,165 498.9,169.8 498.9,160.2" fill="#bfd0e0"/><text x="205" y="98" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">#include</text><text x="615" y="98" font-family="JetBrains Mono, Menlo, monospace" font-size="13" fill="#bfd0e0" text-anchor="middle" font-weight="500">#include</text></svg></div>
+<div class="hero-meta"><span class="chip">C++23, clang</span><span class="chip alt">macOS</span><span class="chip alt2">2 задачі</span></div></header>
+<section id="start">
+<div class="bay"><span class="bay-num">00</span><span class="bay-label">Старт</span></div>
+<h2>Як читати цей документ</h2>
+<p class="lead-p">Тут розібрані дві задачі першого варіанта: проєкт з трьох файлів і програма з двома просторами імен.</p>
+<div class="grid2"><div class="card"><span class="ic">📖</span><h4>Порядок</h4><p>Спочатку теорія про заголовкові файли і простори імен, потім збірка, потім задачі.</p></div><div class="card"><span class="ic">🗂️</span><h4>Де що лежить</h4><p>Перша задача займає три файли, тому в неї своя тека <code class="inline">vp-1</code>. Друга це один файл <code class="inline">vp-2.cpp</code>.</p></div></div><div class="code"><div class="code-bar"><span class="t">структура</span><button class="copy">Копіювати</button></div><pre><code>Lab-22/
+├── vp-1/
+│   ├── array_utils.h
+│   ├── array_utils.cpp
+│   └── main.cpp
+└── vp-2.cpp</code></pre></div>
+</section>
+
+<section id="files">
+<div class="bay"><span class="bay-num">01</span><span class="bay-label">Теорія · файли</span></div>
+<h2>Навіщо ділити програму на файли</h2>
+<p class="lead-p">У попередніх лабораторних функції для масиву копіювалися з файлу у файл. Якщо винести їх окремо, їх можна підключити в будь-яку програму.</p>
+<table class="tbl"><tr><th>Файл</th><th>Що в ньому</th><th>Приклад</th></tr><tr><td><code class="wrap">array_utils.h</code></td><td>оголошення: як функція називається і що приймає</td><td><code class="wrap">int suma_parnyh(const int *a, int n);</code></td></tr><tr><td><code class="wrap">array_utils.cpp</code></td><td>реалізація: що функція робить</td><td>та сама функція з тілом у дужках {}</td></tr><tr><td><code class="wrap">main.cpp</code></td><td>введення, виклики, виведення</td><td><code class="wrap">suma_parnyh(a, n)</code></td></tr></table>
+<h4>Директиви препроцесора</h4><p>Рядки, що починаються з #, виконуються ще до компіляції. <code class="inline">#include "array_utils.h"</code> просто вставляє вміст файлу в це місце. Свої файли пишуться в лапках, стандартні в кутових дужках.</p><div class="code"><div class="code-bar"><span class="t">захист від повторного підключення</span><button class="copy">Копіювати</button></div><pre><code><span class="c-flag">#ifndef ARRAY_UTILS_H</span>
+<span class="c-flag">#define ARRAY_UTILS_H</span>
+
+<span class="c-cmt">// оголошення функцій</span>
+
+<span class="c-flag">#endif</span></code></pre></div>
+<p>Читається так: якщо ARRAY_UTILS_H ще не визначено, визначити і взяти все до <code class="inline">#endif</code>. Якщо файл підключать вдруге, ім'я вже існує і вміст пропускається.</p><p class="src">Джерело: <a href="https://en.cppreference.com/w/cpp/preprocessor/include" target="_blank" rel="noopener">cppreference: #include</a>, <a href="https://en.cppreference.com/w/cpp/preprocessor/conditional" target="_blank" rel="noopener">cppreference: #ifndef</a></p>
+</section>
+
+<section id="names">
+<div class="bay"><span class="bay-num">02</span><span class="bay-label">Теорія · простори імен</span></div>
+<h2>Простори імен</h2>
+<p class="lead-p">Простір імен схожий на прізвище. Двох людей з іменем Андрій розрізняють за прізвищем, дві функції area за назвою простору.</p>
+<div class="code"><div class="code-bar"><span class="t">схема</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">namespace</span> Rectangle {
+<span class="c-kw">double</span> area(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b) { <span class="c-kw">return</span> a * b; }
+}
+
+Rectangle::area(4, 5); <span class="c-cmt">// функція area з простору Rectangle</span></code></pre></div>
+<p>Знак <code class="inline">::</code> означає «взяти з». Наприклад, повна назва cout це <code class="inline">std::cout</code>. Рядок <code class="inline">using namespace std;</code> дозволяє не писати std щоразу.</p><p class="src">Джерело: <a href="https://en.cppreference.com/w/cpp/language/namespace" target="_blank" rel="noopener">cppreference: Namespaces</a></p>
+</section>
+
+<section id="run">
+<div class="bay"><span class="bay-num">03</span><span class="bay-label">Практика · збірка</span></div>
+<h2>Як зібрати й запустити</h2>
+<p class="lead-p">Друга задача запускається як завжди. Для першої скрипт run не підходить, бо він бере лише один файл.</p>
+<h4>Задача 1</h4><p>З кореня теки «Алгоритми». В команді треба назвати обидва файли .cpp:</p><div class="code"><div class="code-bar"><span class="t">термінал</span><button class="copy">Копіювати</button></div><pre><code>mkdir -p build/lab-22
+clang++ -std=c++23 -Wall -Wextra -Wpedantic -fsanitize=address,undefined \
+        -o build/lab-22/vp-1 Lab/Lab-22/vp-1/main.cpp Lab/Lab-22/vp-1/array_utils.cpp
+./build/lab-22/vp-1</code></pre></div>
+<figure><svg viewBox="0 0 760 210" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Два файли cpp компілюються окремо і з'єднуються в одну програму"><rect x="10" y="20" width="190" height="54" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="105" y="53" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">main.cpp</text><rect x="10" y="130" width="190" height="54" rx="8" fill="#fff" stroke="var(--sea)" stroke-width="2"/><text x="105" y="163" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">array_utils.cpp</text><line x1="204" y1="47" x2="288.0" y2="47.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="294,47 284.1,42.2 284.1,51.8" fill="var(--cargo)"/><line x1="204" y1="157" x2="288.0" y2="157.0" stroke="var(--cargo)" stroke-width="3"/><polygon points="294,157 284.1,152.2 284.1,161.8" fill="var(--cargo)"/><rect x="300" y="20" width="170" height="54" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="385" y="53" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="var(--ink)" text-anchor="middle" font-weight="500">об'єктний код</text><rect x="300" y="130" width="170" height="54" rx="8" fill="#d8ebfb" stroke="var(--sea)" stroke-width="2"/><text x="385" y="163" font-family="JetBrains Mono, Menlo, monospace" font-size="14" fill="var(--ink)" text-anchor="middle" font-weight="500">об'єктний код</text><line x1="474" y1="47" x2="568.6" y2="92.4" stroke="var(--cargo)" stroke-width="3"/><polygon points="574,95 567.1,86.4 563.0,95.0" fill="var(--cargo)"/><line x1="474" y1="157" x2="568.5" y2="114.5" stroke="var(--cargo)" stroke-width="3"/><polygon points="574,112 563.0,111.7 566.9,120.4" fill="var(--cargo)"/><rect x="580" y="74" width="160" height="58" rx="8" fill="var(--cargo-soft)" stroke="var(--cargo)" stroke-width="2"/><text x="660" y="109" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="700">програма</text></svg><figcaption>Кожен .cpp компілюється сам по собі. Потім лінкер з'єднує їх і знаходить, де лежать функції, які викликає main.</figcaption></figure>
+<p>Файл <code class="inline">array_utils.h</code> у команді не пишемо. Його вставляє <code class="inline">#include</code>.</p><h4>Задача 2</h4><div class="code"><div class="code-bar"><span class="t">термінал</span><button class="copy">Копіювати</button></div><pre><code>./run Lab/Lab-22/vp-2.cpp</code></pre></div>
+</section>
+
+<section id="task-1">
+<div class="bay"><span class="bay-num">04</span><span class="bay-label">Задача 1 · три файли</span></div>
+<h2>Задача 1. Проєкт з трьох файлів</h2>
+<p class="lead-p">Треба зробити чотири функції для динамічного масиву, оголосити їх в одному файлі, написати в другому і викликати з третього.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Почати із заголовка</div><p>Виписуємо з умови чотири функції і вирішуємо, що кожна приймає. Усім потрібні масив і його розмір, а заповненню ще й діапазон.</p><div class="code"><div class="code-bar"><span class="t">array_utils.h</span><button class="copy">Копіювати</button></div><pre><code><span class="c-flag">#ifndef ARRAY_UTILS_H</span>
+<span class="c-flag">#define ARRAY_UTILS_H</span>
+
+<span class="c-kw">void</span> zapovnyty_masyv(<span class="c-kw">int</span> *a, <span class="c-kw">int</span> n, <span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl);
+<span class="c-kw">void</span> drukuvaty_masyv(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n);
+<span class="c-kw">int</span> suma_parnyh(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n);
+<span class="c-kw">int</span> kilkist_bilshyh(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n);
+
+<span class="c-flag">#endif</span></code></pre></div>
+</li><li><div class="st-h">Написати реалізацію</div><p>Файл <code class="inline">array_utils.cpp</code> підключає свій заголовок. Функція <code class="inline">vypadkove</code> потрібна лише тут, тому в .h її немає.</p></li><li><div class="st-h">Парні позиції</div><p>Позиції рахуємо з 1. Парні 2, 4, 6 це індекси 1, 3, 5, тому цикл починається з 1 і йде через один.</p><div class="code"><div class="code-bar"><span class="t">сума на парних позиціях</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> suma_parnyh(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">int</span> suma = 0;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 1; i &lt; n; i += 2) {
+    suma += a[i];
+  }
+  <span class="c-kw">return</span> suma;
+}</code></pre></div>
+</li><li><div class="st-h">Більші за середнє</div><p>Масив проходимо двічі. Спочатку рахуємо середнє, потім порівнюємо з ним кожен елемент. За один прохід не вийде, бо середнє відоме лише в кінці.</p><div class="code"><div class="code-bar"><span class="t">кількість більших за середнє</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> kilkist_bilshyh(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">double</span> suma = 0; <span class="c-cmt">// double, щоб середнє не було цілим</span>
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    suma += a[i];
+  }
+  <span class="c-kw">double</span> serednye = suma / n;
+  cout &lt;&lt; <span class="c-str">"Середнє арифметичне: "</span> &lt;&lt; serednye &lt;&lt; <span class="c-str">'\n'</span>;
+
+  <span class="c-kw">int</span> kilkist = 0;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    <span class="c-kw">if</span> (a[i] &gt; serednye) {
+      kilkist++;
+    }
+  }
+  <span class="c-kw">return</span> kilkist;
+}</code></pre></div>
+</li><li><div class="st-h">Зібрати все в main</div><p>Вводимо розмір і діапазон, створюємо масив через <code class="inline">new</code>, викликаємо функції, у кінці <code class="inline">delete[]</code>.</p><div class="code"><div class="code-bar"><span class="t">main.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">int</span> *a = <span class="c-kw">new</span> <span class="c-kw">int</span>[n];
+zapovnyty_masyv(a, n, vid, do_vkl);
+cout &lt;&lt; <span class="c-str">"Масив: "</span>;
+drukuvaty_masyv(a, n);
+
+cout &lt;&lt; <span class="c-str">"Сума елементів на парних позиціях: "</span> &lt;&lt; suma_parnyh(a, n) &lt;&lt; <span class="c-str">'\n'</span>;
+<span class="c-kw">int</span> kilkist = kilkist_bilshyh(a, n);
+cout &lt;&lt; <span class="c-str">"Кількість елементів, більших за середнє: "</span> &lt;&lt; kilkist &lt;&lt; <span class="c-str">'\n'</span>;
+
+<span class="c-kw">delete</span>[] a;</code></pre></div>
+</li></ol>
+<div class="note info"><span class="h">Чому сума має тип double</span><p>Якщо поділити int на int, дробова частина зникне. Наприклад, для чисел 1 і 2 середнє 1.5, а вийшло б 1.</p></div>
+<details><summary>Повний код: vp-1/array_utils.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-22/vp-1/array_utils.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-flag">#include "array_utils.h"</span>
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-flag">#include &lt;random&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+mt19937 generator{random_device{}()};
+
+<span class="c-kw">int</span> vypadkove(<span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  uniform_int_distribution&lt;<span class="c-kw">int</span>&gt; rozpodil{vid, do_vkl};
+  <span class="c-kw">return</span> rozpodil(generator);
+}
+
+<span class="c-kw">void</span> zapovnyty_masyv(<span class="c-kw">int</span> *a, <span class="c-kw">int</span> n, <span class="c-kw">int</span> vid, <span class="c-kw">int</span> do_vkl) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    a[i] = vypadkove(vid, do_vkl);
+  }
+}
+
+<span class="c-kw">void</span> drukuvaty_masyv(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    cout &lt;&lt; a[i] &lt;&lt; <span class="c-str">" "</span>;
+  }
+  cout &lt;&lt; endl;
+}
+
+<span class="c-cmt">// номери з 1, тому парні позиції 2, 4, 6... це a[1], a[3], a[5]...</span>
+<span class="c-kw">int</span> suma_parnyh(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">int</span> suma = 0;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 1; i &lt; n; i += 2) {
+    suma += a[i];
+  }
+  <span class="c-kw">return</span> suma;
+}
+
+<span class="c-kw">int</span> kilkist_bilshyh(<span class="c-kw">const</span> <span class="c-kw">int</span> *a, <span class="c-kw">int</span> n) {
+  <span class="c-kw">double</span> suma = 0; <span class="c-cmt">// double, щоб середнє не було цілим</span>
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    suma += a[i];
+  }
+  <span class="c-kw">double</span> serednye = suma / n;
+  cout &lt;&lt; <span class="c-str">"Середнє арифметичне: "</span> &lt;&lt; serednye &lt;&lt; <span class="c-str">'\n'</span>;
+
+  <span class="c-kw">int</span> kilkist = 0;
+  <span class="c-kw">for</span> (<span class="c-kw">int</span> i = 0; i &lt; n; i++) {
+    <span class="c-kw">if</span> (a[i] &gt; serednye) {
+      kilkist++;
+    }
+  }
+  <span class="c-kw">return</span> kilkist;
+}</code></pre></div>
+</div></details>
+<details><summary>Повний код: vp-1/main.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-22/vp-1/main.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Завдання 1. Розробіть проект, що складається з трьох файлів: array_utils.h,
+array_utils.cpp та main.cpp. У файлі main.cpp необхідно організувати введення
+розміру масиву користувачем, виклик усіх функцій та виведення отриманих
+результатів.*/</span>
+
+<span class="c-flag">#include "array_utils.h"</span>
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">int</span> n, vid, do_vkl;
+  cout &lt;&lt; <span class="c-str">"Введіть розмір масиву n: "</span>;
+  cin &gt;&gt; n;
+  <span class="c-kw">if</span> (n &lt; 1) {
+    cout &lt;&lt; <span class="c-str">"Некоректний розмір масиву!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+  cout &lt;&lt; <span class="c-str">"Введіть діапазон (від і до): "</span>;
+  cin &gt;&gt; vid &gt;&gt; do_vkl;
+  <span class="c-kw">if</span> (vid &gt; do_vkl) {
+    cout &lt;&lt; <span class="c-str">"Некоректний діапазон!\n"</span>;
+    <span class="c-kw">return</span> 1;
+  }
+
+  <span class="c-kw">int</span> *a = <span class="c-kw">new</span> <span class="c-kw">int</span>[n];
+  zapovnyty_masyv(a, n, vid, do_vkl);
+  cout &lt;&lt; <span class="c-str">"Масив: "</span>;
+  drukuvaty_masyv(a, n);
+
+  cout &lt;&lt; <span class="c-str">"Сума елементів на парних позиціях: "</span> &lt;&lt; suma_parnyh(a, n) &lt;&lt; <span class="c-str">'\n'</span>;
+  <span class="c-kw">int</span> kilkist = kilkist_bilshyh(a, n);
+  cout &lt;&lt; <span class="c-str">"Кількість елементів, більших за середнє: "</span> &lt;&lt; kilkist &lt;&lt; <span class="c-str">'\n'</span>;
+
+  <span class="c-kw">delete</span>[] a;
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Введіть розмір масиву n: 8
+Введіть діапазон (від і до): 1 20
+Масив: 3 14 2 14 20 15 17 11 
+Сума елементів на парних позиціях: 54
+Середнє арифметичне: 12
+Кількість елементів, більших за середнє: 5</span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>На парних позиціях 14, 14, 15, 11, сума 54. Сума всіх 96, ділимо на 8 і маємо 12. Більші за 12: 14, 14, 20, 15, 17, тобто 5 чисел.</p></div>
+</section>
+
+<section id="task-2">
+<div class="bay"><span class="bay-num">05</span><span class="bay-label">Задача 2 · namespace</span></div>
+<h2>Задача 2. Площа і периметр у двох просторах імен</h2>
+<p class="lead-p">У просторах Rectangle і Triangle є функції з однаковими іменами area і perimeter. Для трикутника ще треба перевірити, чи він існує.</p>
+<h4>Як міркувати</h4><ol class="steps"><li><div class="st-h">Прямокутник</div><p>Формули прості: площа a * b, периметр 2 * (a + b).</p><div class="code"><div class="code-bar"><span class="t">простір Rectangle</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">namespace</span> Rectangle {
+<span class="c-kw">double</span> area(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b) { <span class="c-kw">return</span> a * b; }
+
+<span class="c-kw">double</span> perimeter(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b) { <span class="c-kw">return</span> 2 * (a + b); }
+} <span class="c-cmt">// namespace Rectangle</span></code></pre></div>
+</li><li><div class="st-h">Чи існує трикутник</div><p>Сума будь-яких двох сторін має бути більша за третю. Перевіряємо всі три пари.</p><div class="code"><div class="code-bar"><span class="t">перевірка</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">bool</span> isnuye(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b, <span class="c-kw">double</span> c) {
+  <span class="c-kw">if</span> (a + b &gt; c &amp;&amp; a + c &gt; b &amp;&amp; b + c &gt; a) {
+    <span class="c-kw">return</span> <span class="c-kw">true</span>;
+  }
+  <span class="c-kw">return</span> <span class="c-kw">false</span>;
+}</code></pre></div>
+</li><li><div class="st-h">Площа трикутника</div><p>Відомі три сторони, тому беремо формулу Герона, як у лабораторній 1. Півпериметр рахуємо через <code class="inline">perimeter</code>. Простір імен тут писати не треба, бо обидві функції в Triangle.</p><div class="code"><div class="code-bar"><span class="t">площа</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">double</span> area(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b, <span class="c-kw">double</span> c) {
+  <span class="c-kw">double</span> p = perimeter(a, b, c) / 2;
+  <span class="c-kw">return</span> sqrt(p * (p - a) * (p - b) * (p - c));
+}</code></pre></div>
+</li><li><div class="st-h">Виклик у main</div><p>Спочатку <code class="inline">Triangle::isnuye</code>, і лише якщо true, рахуємо площу та периметр.</p><div class="code"><div class="code-bar"><span class="t">частина main</span><button class="copy">Копіювати</button></div><pre><code><span class="c-kw">if</span> (Triangle::isnuye(a, b, c)) {
+  cout &lt;&lt; <span class="c-str">"Площа трикутника: "</span> &lt;&lt; Triangle::area(a, b, c) &lt;&lt; <span class="c-str">'\n'</span>;
+  cout &lt;&lt; <span class="c-str">"Периметр трикутника: "</span> &lt;&lt; Triangle::perimeter(a, b, c) &lt;&lt; <span class="c-str">'\n'</span>;
+} <span class="c-kw">else</span> {
+  cout &lt;&lt; <span class="c-str">"З таких відрізків трикутник побудувати не можна\n"</span>;
+}</code></pre></div>
+</li></ol>
+<figure><svg viewBox="0 0 760 170" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="З відрізків 3, 4, 5 трикутник складається, з відрізків 1, 2, 3 ні"><polygon points="70,130 230,130 70,20" fill="var(--green-soft)" stroke="var(--green)" stroke-width="3"/><text x="150" y="152" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">4</text><text x="52" y="80" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">3</text><text x="168" y="68" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">5</text><text x="330" y="80" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--green)" text-anchor="middle" font-weight="700">3 + 4 &gt; 5</text><line x1="470" y1="110" x2="710" y2="110" stroke="var(--red)" stroke-width="5"/><line x1="470" y1="92" x2="550" y2="92" stroke="var(--ink-2)" stroke-width="5"/><line x1="554" y1="92" x2="710" y2="92" stroke="var(--ink-2)" stroke-width="5"/><text x="510" y="80" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">1</text><text x="632" y="80" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">2</text><text x="590" y="135" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--ink)" text-anchor="middle" font-weight="500">3</text><text x="590" y="46" font-family="JetBrains Mono, Menlo, monospace" font-size="15" fill="var(--red)" text-anchor="middle" font-weight="700">1 + 2 = 3</text></svg><figcaption>Праворуч два коротші відрізки лягають точно на довгий, і трикутника немає.</figcaption></figure>
+<div class="note warn"><span class="h">Чому перевірка йде першою</span><p>Для сторін 1, 2, 5 під коренем вийде від'ємне число, і <code class="inline">sqrt</code> поверне nan замість площі.</p></div>
+<details><summary>Повний код: vp-2.cpp</summary><div class="body"><div class="code"><div class="code-bar"><span class="t">Lab-22/vp-2.cpp</span><button class="copy">Копіювати</button></div><pre><code><span class="c-cmt">/*Задача 2. Створіть програму, у якій оголошено 2 простори імен: Rectangle та
+Triangle. У кожному просторі імен необхідно визначити функції з однаковими
+іменами: area та perimeter. Для роботи з простором імен Triangle потрібно
+написати функцію для перевірки чи з 3-х відрізків можна побудувати трикутник.*/</span>
+
+<span class="c-flag">#include &lt;cmath&gt;</span>
+<span class="c-flag">#include &lt;iostream&gt;</span>
+<span class="c-kw">using</span> <span class="c-kw">namespace</span> std;
+
+<span class="c-kw">namespace</span> Rectangle {
+<span class="c-kw">double</span> area(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b) { <span class="c-kw">return</span> a * b; }
+
+<span class="c-kw">double</span> perimeter(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b) { <span class="c-kw">return</span> 2 * (a + b); }
+} <span class="c-cmt">// namespace Rectangle</span>
+
+<span class="c-kw">namespace</span> Triangle {
+<span class="c-cmt">// сума будь-яких двох сторін має бути більша за третю</span>
+<span class="c-kw">bool</span> isnuye(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b, <span class="c-kw">double</span> c) {
+  <span class="c-kw">if</span> (a + b &gt; c &amp;&amp; a + c &gt; b &amp;&amp; b + c &gt; a) {
+    <span class="c-kw">return</span> <span class="c-kw">true</span>;
+  }
+  <span class="c-kw">return</span> <span class="c-kw">false</span>;
+}
+
+<span class="c-kw">double</span> perimeter(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b, <span class="c-kw">double</span> c) { <span class="c-kw">return</span> a + b + c; }
+
+<span class="c-kw">double</span> area(<span class="c-kw">double</span> a, <span class="c-kw">double</span> b, <span class="c-kw">double</span> c) {
+  <span class="c-kw">double</span> p = perimeter(a, b, c) / 2;
+  <span class="c-kw">return</span> sqrt(p * (p - a) * (p - b) * (p - c));
+}
+} <span class="c-cmt">// namespace Triangle</span>
+
+<span class="c-kw">int</span> main() {
+  <span class="c-kw">double</span> a, b, c;
+
+  cout &lt;&lt; <span class="c-str">"Введіть сторони прямокутника a і b: "</span>;
+  cin &gt;&gt; a &gt;&gt; b;
+  <span class="c-kw">if</span> (a &gt; 0 &amp;&amp; b &gt; 0) {
+    cout &lt;&lt; <span class="c-str">"Площа прямокутника: "</span> &lt;&lt; Rectangle::area(a, b) &lt;&lt; <span class="c-str">'\n'</span>;
+    cout &lt;&lt; <span class="c-str">"Периметр прямокутника: "</span> &lt;&lt; Rectangle::perimeter(a, b) &lt;&lt; <span class="c-str">'\n'</span>;
+  } <span class="c-kw">else</span> {
+    cout &lt;&lt; <span class="c-str">"Сторони мають бути більші за 0\n"</span>;
+  }
+
+  cout &lt;&lt; <span class="c-str">"Введіть 3 відрізки a, b, c: "</span>;
+  cin &gt;&gt; a &gt;&gt; b &gt;&gt; c;
+  <span class="c-kw">if</span> (Triangle::isnuye(a, b, c)) {
+    cout &lt;&lt; <span class="c-str">"Площа трикутника: "</span> &lt;&lt; Triangle::area(a, b, c) &lt;&lt; <span class="c-str">'\n'</span>;
+    cout &lt;&lt; <span class="c-str">"Периметр трикутника: "</span> &lt;&lt; Triangle::perimeter(a, b, c) &lt;&lt; <span class="c-str">'\n'</span>;
+  } <span class="c-kw">else</span> {
+    cout &lt;&lt; <span class="c-str">"З таких відрізків трикутник побудувати не можна\n"</span>;
+  }
+
+  <span class="c-kw">return</span> 0;
+}</code></pre></div>
+</div></details>
+<h4>Запуск: трикутник існує</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Введіть сторони прямокутника a і b: 4 5
+Площа прямокутника: 20
+Периметр прямокутника: 18
+Введіть 3 відрізки a, b, c: 3 4 5
+Площа трикутника: 6
+Периметр трикутника: 12</span></code></pre></div>
+<h4>Запуск: трикутника немає</h4><div class="code"><div class="code-bar"><span class="t">вивід програми</span><button class="copy">Копіювати</button></div><pre><code><span class="c-out">Введіть сторони прямокутника a і b: 4 5
+Площа прямокутника: 20
+Периметр прямокутника: 18
+Введіть 3 відрізки a, b, c: 1 2 3
+З таких відрізків трикутник побудувати не можна</span></code></pre></div>
+<div class="note tip"><span class="h">Перевірка вручну</span><p>Трикутник 3, 4, 5 прямокутний, його площа 3 * 4 / 2 = 6. Формула Герона дала те саме.</p></div>
+</section>
+
+<section id="cheat">
+<div class="bay"><span class="bay-num">06</span><span class="bay-label">Довідник</span></div>
+<h2>Шпаргалка</h2>
+<p class="lead-p">Записи, які трапляються в цій лабораторній.</p>
+<table class="tbl"><tr><th>Що зробити</th><th>Як</th></tr><tr><td>Підключити свій файл</td><td><code class="wrap">#include "array_utils.h"</code></td></tr><tr><td>Захистити заголовок</td><td><code class="wrap">#ifndef ... #define ... #endif</code></td></tr><tr><td>Оголосити функцію</td><td><code class="wrap">int suma_parnyh(const int *a, int n);</code></td></tr><tr><td>Створити простір імен</td><td><code class="wrap">namespace Triangle { ... }</code></td></tr><tr><td>Викликати функцію з нього</td><td><code class="wrap">Triangle::area(a, b, c)</code></td></tr><tr><td>Зібрати два файли</td><td><code class="wrap">clang++ -o програма main.cpp array_utils.cpp</code></td></tr></table>
+</section>
+
+<section id="trouble">
+<div class="bay"><span class="bay-num">07</span><span class="bay-label">Довідник · помилки</span></div>
+<h2>Типові помилки</h2>
+<p class="lead-p">Дивись на перше повідомлення компілятора. Решта часто є його наслідком.</p>
+<details><summary>Undefined symbols for architecture arm64</summary><div class="body"><p><strong>Причина:</strong> функцію оголошено в .h, але її реалізації лінкер не знайшов. Найчастіше в команді забули array_utils.cpp. Так само буде, якщо запустити ./run для main.cpp.</p><p><strong>Що зробити:</strong> Назви в команді обидва файли .cpp. Якщо вони є, порівняй назву і параметри функції в .h та .cpp.</p></div></details>
+<details><summary>'array_utils.h' file not found</summary><div class="body"><p><strong>Причина:</strong> заголовок лежить в іншій теці або назва написана з помилкою.</p><p><strong>Що зробити:</strong> Тримай усі три файли поруч і перевір назву в лапках.</p></div></details>
+<details><summary>use of undeclared identifier 'area'</summary><div class="body"><p><strong>Причина:</strong> функцію з простору імен викликали без його назви.</p><p><strong>Що зробити:</strong> Напиши <code class="inline">Rectangle::area</code> або <code class="inline">Triangle::area</code>.</p></div></details>
+<details><summary>Замість площі виводиться nan</summary><div class="body"><p><strong>Причина:</strong> корінь узято з від'ємного числа, бо такого трикутника не існує.</p><p><strong>Що зробити:</strong> Перед обчисленням виклич <code class="inline">Triangle::isnuye</code>.</p></div></details>
+</section>
+
+<footer><p><b>Лабораторна 22</b> · Алгоритми та програмування · грудень 2026.</p><p>Код у методичці той самий, що у файлах <code class="inline">.cpp</code> поруч.</p></footer>
+</div></main></div>
+<script>
+// --- copy buttons ---
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var pre = btn.closest('.code').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText.trim()).then(function(){
+      var old = btn.textContent;
+      btn.textContent = '✓ Скопійовано';
+      btn.classList.add('done');
+      setTimeout(function(){ btn.textContent = old; btn.classList.remove('done'); }, 1600);
+    });
+  });
+});
+// --- tabs ---
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var key = btn.getAttribute('data-tab');
+    var tabs = btn.closest('.tabs');
+    tabs.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b===btn); });
+    var panel = tabs.nextElementSibling;
+    while(panel && panel.classList.contains('tab-panel')){
+      panel.classList.toggle('active', panel.getAttribute('data-panel')===key);
+      panel = panel.nextElementSibling;
+    }
+  });
+});
+// --- scrollspy TOC ---
+var links = Array.from(document.querySelectorAll('.toc a'));
+var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+function spy(){
+  var pos = window.scrollY + 120;
+  var current = sections[0];
+  sections.forEach(function(s){ if(s.offsetTop <= pos) current = s; });
+  links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#'+ (current && current.id)); });
+}
+window.addEventListener('scroll', spy, {passive:true});
+spy();
+// --- mobile nav toggle ---
+var toc = document.getElementById('toc');
+var toggle = document.getElementById('navtoggle');
+toggle.addEventListener('click', function(){ toc.classList.toggle('open'); });
+document.querySelectorAll('.toc a').forEach(function(a){
+  a.addEventListener('click', function(){ if(window.innerWidth <= 980) toc.classList.remove('open'); });
+});
+</script>
+</body>
+</html>
